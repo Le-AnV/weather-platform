@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HoChiMinh Weather | Dữ liệu thời tiết</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="{{ url_for('static', filename='icons/weather.png') }}"
+    />
+    <link
+      rel="shortcut icon"
+      href="{{ url_for('static', filename='icons/weather.png') }}"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/weather-icons/2.0.10/css/weather-icons.min.css"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="background-glow"></div>
+    <main class="page">
+      <header class="hero">
+        <div class="hero-left">
+          <p class="hero-kicker">Trạm thời tiết</p>
+          <h1>Dữ liệu thời tiết</h1>
+          <p class="hero-location">
+            <i class="fa-solid fa-location-dot"></i>
+            {{ location_name }}
+          </p>
+        </div>
+      </header>
+
+      {% if error_message %}
+      <section class="error-box">{{ error_message }}</section>
+      {% endif %} {% if not daily_cards %}
+      <section class="empty-state">Chưa có dữ liệu để hiển thị.</section>
+      {% endif %}
+
+      <section class="daily-list" id="dailyList">
+        {% for day in daily_cards %}
+        <article class="day-card" data-day="{{ day.date_id }}">
+          <div class="day-header">
+            <div>
+              <p class="day-name">{{ day.day_name }}</p>
+              <h2>{{ day.date_label }}</h2>
+            </div>
+            <button
+              class="expand-btn"
+              type="button"
+              data-target="hours-{{ day.date_id }}"
+            >
+              <span>Chi tiết theo giờ</span>
+              <i class="fa-solid fa-chevron-down"></i>
+            </button>
+          </div>
+
+          <div class="day-overview">
+            <div class="weather-main">
+              <i class="wi {{ day.icon_class }} weather-icon"></i>
+              <div>
+                <p class="temp-now">
+                  {{ '%.0f'|format(day.temp or 0) }}<span>°C</span>
+                </p>
+                <p class="feels-like">
+                  Feel Like {{ '%.0f'|format(day.feelslike or 0) }}°C
+                </p>
+                <p class="conditions">
+                  {{ day.conditions or 'Không xác định' }}
+                </p>
+              </div>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span>Nhiệt độ</span>
+                <strong
+                  >{{ '%.0f'|format(day.tempmin or 0) }} - {{
+                  '%.0f'|format(day.tempmax or 0) }}°C</strong
+                >
+              </div>
+              <div class="stat-item">
+                <span>Tốc độ gió</span>
+                <strong>{{ '%.0f'|format(day.windspeed or 0) }} km/h</strong>
+              </div>
+              <div class="stat-item">
+                <span>Độ ẩm</span>
+                <strong>{{ '%.0f'|format(day.humidity or 0) }}%</strong>
+              </div>
+              <div class="stat-item">
+                <span>Lượng mưa</span>
+                <strong>{{ '%.1f'|format(day.precip or 0) }} mm</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="hourly-panel" id="hours-{{ day.date_id }}" hidden>
+            <div class="hourly-grid">
+              {% for hour in day.hourly_data %}
+              <section class="hour-card">
+                <div class="hour-top">
+                  <p>{{ hour.time_string }}</p>
+                  <i class="wi {{ hour.icon_class }}"></i>
+                </div>
+                <div class="hour-temp">
+                  {{ '%.0f'|format(hour.temp or 0) }}°C
+                </div>
+                <p class="hour-conditions">
+                  {{ hour.conditions or 'Không xác định' }}
+                </p>
+                <div class="hour-metrics">
+                  <span
+                    ><i class="fa-solid fa-droplet"></i> {{
+                    '%.0f'|format(hour.humidity or 0) }}%</span
+                  >
+                  <span
+                    ><i class="fa-solid fa-cloud-rain"></i> {{
+                    '%.1f'|format(hour.precip or 0) }} mm</span
+                  >
+                  <span
+                    ><i class="fa-solid fa-wind"></i> {{
+                    '%.0f'|format(hour.windspeed or 0) }} km/h</span
+                  >
+                </div>
+              </section>
+              {% else %}
+              <section class="no-hour-data">
+                Ngày này chưa có dữ liệu theo giờ.
+              </section>
+              {% endfor %}
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </section>
+    </main>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>

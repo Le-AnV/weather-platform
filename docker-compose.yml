@@ -1,0 +1,208 @@
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: infra/docker/airflow/Dockerfile
+  image: weather-platform-airflow:2.10.5
+  user: "${AIRFLOW_UID:-50000}:0"
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-weather_admin}:${POSTGRES_PASSWORD:-weather_secret}@postgres:5432/${AIRFLOW_DB_NAME:-airflow}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    # Platform database contract
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_DB: ${POSTGRES_DB:-weather_dwh}
+    POSTGRES_USER: ${POSTGRES_USER:-weather_admin}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-weather_secret}
+    AIRFLOW_DB_NAME: ${AIRFLOW_DB_NAME:-airflow}
+    # MinIO / S3 object storage contract
+    S3_ENDPOINT_URL: http://minio:9000
+    S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+    S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    S3_REGION: ${S3_REGION:-us-east-1}
+    S3_BUCKET_BRONZE: ${S3_BUCKET_BRONZE:-bronze}
+    S3_BUCKET_SILVER: ${S3_BUCKET_SILVER:-silver}
+    S3_BUCKET_QUARANTINE: ${S3_BUCKET_QUARANTINE:-quarantine}
+    # Locations catalog & external APIs
+    LOCATIONS_CONFIG_PATH: /opt/airflow/config/locations.yaml
+    OPEN_METEO_WEATHER_URL: ${OPEN_METEO_WEATHER_URL:-https://archive-api.open-meteo.com/v1/archive}
+    OPEN_METEO_FORECAST_URL: ${OPEN_METEO_FORECAST_URL:-https://api.open-meteo.com/v1/forecast}
+    OPEN_METEO_AIR_QUALITY_URL: ${OPEN_METEO_AIR_QUALITY_URL:-https://air-quality-api.open-meteo.com/v1/air-quality}
+    VISUALCROSSING_API_KEY: ${VISUALCROSSING_API_KEY:-}
+    VISUALCROSSING_BASE_URL: ${VISUALCROSSING_BASE_URL:-https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    PYTHONPATH: /opt/airflow/src
+  volumes:
+    - ./orchestration/airflow/dags:/opt/airflow/dags
+    - ./warehouse/dbt:/opt/airflow/dbt
+    - ./config:/opt/airflow/config:ro
+    - ./contracts:/opt/airflow/contracts:ro
+    - ./src:/opt/airflow/src:ro
+    - ./logs:/opt/airflow/logs
+  depends_on: &airflow-common-depends-on
+    postgres:
+      condition: service_healthy
+    minio-init:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-weather_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-weather_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-weather_dwh}
+      AIRFLOW_DB_NAME: ${AIRFLOW_DB_NAME:-airflow}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-weather_admin} -d ${POSTGRES_DB:-weather_dwh}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  minio:
+    # Public MinIO mirror containing minio, mc, and curl (upstream minio/minio Hub repo is archived)
+    image: dappros/minio:RELEASE.2025-09-07T16-13-09Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sf http://localhost:9000/minio/health/live || mc ready local",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  minio-init:
+    image: dappros/minio:RELEASE.2025-09-07T16-13-09Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      S3_BUCKET_BRONZE: ${S3_BUCKET_BRONZE:-bronze}
+      S3_BUCKET_SILVER: ${S3_BUCKET_SILVER:-silver}
+      S3_BUCKET_QUARANTINE: ${S3_BUCKET_QUARANTINE:-quarantine}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"
+        mc mb --ignore-existing "local/$${S3_BUCKET_BRONZE}"
+        mc mb --ignore-existing "local/$${S3_BUCKET_SILVER}"
+        mc mb --ignore-existing "local/$${S3_BUCKET_QUARANTINE}"
+        mc ls local
+    restart: "no"
+
+  airflow-init:
+    <<: *airflow-common
+    environment:
+      <<: *airflow-common-env
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-admin}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        airflow db migrate
+        airflow users create \
+          --username "$${AIRFLOW_ADMIN_USER}" \
+          --password "$${AIRFLOW_ADMIN_PASSWORD}" \
+          --firstname "Admin" \
+          --lastname "User" \
+          --role "Admin" \
+          --email "admin@weather-platform.local" || true
+    restart: "no"
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "${AIRFLOW_WEBSERVER_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "airflow jobs check --job-type SchedulerJob --hostname \"$${HOSTNAME}\"",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  api:
+    profiles: ["api"]
+    build:
+      context: .
+      dockerfile: infra/docker/api/Dockerfile
+    ports:
+      - "${API_PORT:-5000}:5000"
+    environment:
+      PORT: "5000"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-weather_dwh}
+      DB_USER: ${POSTGRES_USER:-weather_admin}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-weather_secret}
+      DB_SCHEMA: ${DB_SCHEMA:-marts}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-weather_dwh}
+      POSTGRES_USER: ${POSTGRES_USER:-weather_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-weather_secret}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  minio_data:

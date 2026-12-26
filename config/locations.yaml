@@ -1,0 +1,306 @@
+locations:
+  # ============================================================================
+  # Vietnam — 20 Major Cities
+  # ============================================================================
+  - slug: hanoi
+    name: Hanoi
+    country: Vietnam
+    country_code: VN
+    region: Red River Delta
+    climate_zone: Humid Subtropical
+    latitude: 21.0285
+    longitude: 105.8542
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: true
+
+  - slug: ho-chi-minh
+    name: Ho Chi Minh City
+    country: Vietnam
+    country_code: VN
+    region: Southeast
+    climate_zone: Tropical Savanna
+    latitude: 10.8231
+    longitude: 106.6297
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: da-nang
+    name: Da Nang
+    country: Vietnam
+    country_code: VN
+    region: South Central Coast
+    climate_zone: Tropical Monsoon
+    latitude: 16.0544
+    longitude: 108.2022
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: hai-phong
+    name: Hai Phong
+    country: Vietnam
+    country_code: VN
+    region: Red River Delta
+    climate_zone: Humid Subtropical
+    latitude: 20.8449
+    longitude: 106.6881
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: can-tho
+    name: Can Tho
+    country: Vietnam
+    country_code: VN
+    region: Mekong Delta
+    climate_zone: Tropical Savanna
+    latitude: 10.0452
+    longitude: 105.7469
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: hue
+    name: Hue
+    country: Vietnam
+    country_code: VN
+    region: North Central Coast
+    climate_zone: Tropical Monsoon
+    latitude: 16.4637
+    longitude: 107.5909
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: nha-trang
+    name: Nha Trang
+    country: Vietnam
+    country_code: VN
+    region: South Central Coast
+    climate_zone: Tropical Savanna
+    latitude: 12.2388
+    longitude: 109.1967
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: da-lat
+    name: Da Lat
+    country: Vietnam
+    country_code: VN
+    region: Central Highlands
+    climate_zone: Subtropical Highland
+    latitude: 11.9404
+    longitude: 108.4583
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: vung-tau
+    name: Vung Tau
+    country: Vietnam
+    country_code: VN
+    region: Southeast
+    climate_zone: Tropical Savanna
+    latitude: 10.3460
+    longitude: 107.0843
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: quy-nhon
+    name: Quy Nhon
+    country: Vietnam
+    country_code: VN
+    region: South Central Coast
+    climate_zone: Tropical Savanna
+    latitude: 13.7830
+    longitude: 109.2197
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: vinh
+    name: Vinh
+    country: Vietnam
+    country_code: VN
+    region: North Central Coast
+    climate_zone: Tropical Monsoon
+    latitude: 18.6796
+    longitude: 105.6813
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: ha-long
+    name: Ha Long
+    country: Vietnam
+    country_code: VN
+    region: Northeast
+    climate_zone: Humid Subtropical
+    latitude: 20.9599
+    longitude: 107.0425
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: sa-pa
+    name: Sa Pa
+    country: Vietnam
+    country_code: VN
+    region: Northwest
+    climate_zone: Subtropical Highland
+    latitude: 22.3364
+    longitude: 103.8438
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: buon-ma-thuot
+    name: Buon Ma Thuot
+    country: Vietnam
+    country_code: VN
+    region: Central Highlands
+    climate_zone: Tropical Savanna
+    latitude: 12.6667
+    longitude: 108.0500
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: phu-quoc
+    name: Phu Quoc
+    country: Vietnam
+    country_code: VN
+    region: Mekong Delta
+    climate_zone: Tropical Monsoon
+    latitude: 10.2899
+    longitude: 103.9840
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: thanh-hoa
+    name: Thanh Hoa
+    country: Vietnam
+    country_code: VN
+    region: North Central Coast
+    climate_zone: Humid Subtropical
+    latitude: 19.8067
+    longitude: 105.7852
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: phan-thiet
+    name: Phan Thiet
+    country: Vietnam
+    country_code: VN
+    region: South Central Coast
+    climate_zone: Tropical Savanna
+    latitude: 10.9289
+    longitude: 108.1021
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: rach-gia
+    name: Rach Gia
+    country: Vietnam
+    country_code: VN
+    region: Mekong Delta
+    climate_zone: Tropical Monsoon
+    latitude: 10.0125
+    longitude: 105.0809
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: pleiku
+    name: Pleiku
+    country: Vietnam
+    country_code: VN
+    region: Central Highlands
+    climate_zone: Tropical Savanna
+    latitude: 13.9833
+    longitude: 108.0000
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  - slug: thai-nguyen
+    name: Thai Nguyen
+    country: Vietnam
+    country_code: VN
+    region: Northeast
+    climate_zone: Humid Subtropical
+    latitude: 21.5942
+    longitude: 105.8482
+    timezone: Asia/Ho_Chi_Minh
+    tz_offset: 7.0
+    is_capital: false
+
+  # ============================================================================
+  # ASEAN — 5 Regional Capitals
+  # ============================================================================
+  - slug: bangkok
+    name: Bangkok
+    country: Thailand
+    country_code: TH
+    region: ASEAN
+    climate_zone: Tropical Savanna
+    latitude: 13.7563
+    longitude: 100.5018
+    timezone: Asia/Bangkok
+    tz_offset: 7.0
+    is_capital: true
+
+  - slug: singapore
+    name: Singapore
+    country: Singapore
+    country_code: SG
+    region: ASEAN
+    climate_zone: Tropical Rainforest
+    latitude: 1.3521
+    longitude: 103.8198
+    timezone: Asia/Singapore
+    tz_offset: 8.0
+    is_capital: true
+
+  - slug: kuala-lumpur
+    name: Kuala Lumpur
+    country: Malaysia
+    country_code: MY
+    region: ASEAN
+    climate_zone: Tropical Rainforest
+    latitude: 3.1390
+    longitude: 101.6869
+    timezone: Asia/Kuala_Lumpur
+    tz_offset: 8.0
+    is_capital: true
+
+  - slug: jakarta
+    name: Jakarta
+    country: Indonesia
+    country_code: ID
+    region: ASEAN
+    climate_zone: Tropical Monsoon
+    latitude: -6.2088
+    longitude: 106.8456
+    timezone: Asia/Jakarta
+    tz_offset: 7.0
+    is_capital: true
+
+  - slug: manila
+    name: Manila
+    country: Philippines
+    country_code: PH
+    region: ASEAN
+    climate_zone: Tropical Monsoon
+    latitude: 14.5995
+    longitude: 120.9842
+    timezone: Asia/Manila
+    tz_offset: 8.0
+    is_capital: true

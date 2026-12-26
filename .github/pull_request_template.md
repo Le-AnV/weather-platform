@@ -1,52 +1,52 @@
 <!--
-  Tiêu đề PR phải tuân theo chuẩn Conventional Commits:
+  PR title must follow Conventional Commits:
   <type>(<scope>): <imperative summary in lowercase, <= 72 chars>
-  Ví dụ: feat(ingestion): implement open-meteo weather and air quality extractors
-  Tham khảo đầy đủ: docs/conventions/git-branching.md
+  Example: feat(ingestion): implement open-meteo weather and air quality extractors
+  Reference: docs/conventions/git-branching.md
 -->
 
-## 1. Bối cảnh (Why)
+## 1. Context (Why)
 
-<!-- Mô tả ngắn gọn lý do cần thay đổi, vấn đề đang giải quyết hoặc mục tiêu kỹ thuật của PR này. -->
-
-- 
-
-## 2. Thay đổi chính (What)
-
-<!-- Liệt kê các thay đổi quan trọng theo từng nhóm thành phần (infra, core package, DAG, dbt, contracts, docs...). -->
+<!-- Briefly describe why this change is needed, the problem being solved, or the technical goal of this PR. -->
 
 - 
 
-## 3. Cách kiểm chứng (How Tested)
+## 2. Key Changes (What)
 
-<!-- Đánh dấu các kiểm tra đã chạy và ghi chú ngắn gọn kết quả thực tế (số lượng test pass, smoke test, ảnh chụp nếu có). -->
+<!-- List the main changes grouped by component (infra, core package, DAG, dbt, contracts, docs, etc.). -->
+
+- 
+
+## 3. How Tested
+
+<!-- Check the verifications you ran and note the actual results (test counts, smoke tests, screenshots if applicable). -->
 
 - [ ] `make lint` (`uv run ruff check .` & `uv run ruff format --check .`)
 - [ ] `make test` (`uv run pytest -v`)
-- [ ] `make validate-compose` (cấu hình mặc định & `--profile api`)
+- [ ] `make validate-compose` (default & `--profile api`)
 - [ ] `uv lock --check`
-- [ ] Smoke test / kiểm thử thủ công trên local stack *(nếu áp dụng — ghi rõ kết quả bên dưới)*
-- [ ] `dbt parse` / `dbt test` / `sqlfluff lint` *(áp dụng từ GĐ 3 trở đi)*
+- [ ] Smoke test / manual verification on local stack *(if applicable — note details below)*
+- [ ] `dbt parse` / `dbt test` / `sqlfluff lint` *(applicable once dbt models are introduced)*
 
-**Kết quả kiểm chứng bổ sung:**
-
-- 
-
-## 4. Ảnh hưởng tới Data Contract / Schema / Breaking Changes
-
-<!-- Chọn một phương án và mô tả rõ cách migration / ảnh hưởng tới downstream (dbt, BI, API) nếu có. -->
-
-- [ ] **Không có** thay đổi về Data Contract, Database Schema hay Breaking Change.
-- [ ] **Non-breaking change** (ví dụ: thêm cột nullable, nới lỏng bounds, thêm bảng/mô hình mới).
-- [ ] **Breaking change** *(bắt buộc cập nhật `contracts/`, tăng MAJOR version nếu áp dụng, gắn `!` / `BREAKING CHANGE:` trong commit và mô tả kế hoạch migration bên dưới)*.
-
-**Chi tiết migration / ảnh hưởng (nếu có):**
+**Verification Notes:**
 
 - 
 
-## 5. Checklist trước khi merge
+## 4. Data Contract / Schema / Breaking Changes Impact
 
-- [ ] Tên branch tuân thủ quy chuẩn `<type>/<scope>-<short-kebab-description>` (không đặt theo `phase-*`, `sprint-*`, tên cá nhân).
-- [ ] Các commit tuân thủ chuẩn **Conventional Commits** (`<type>(<scope>): <imperative summary>`) và được chia gọn (atomic commits).
-- [ ] Không commit file bí mật, thông tin đăng nhập (`.env`, API keys, credentials) hoặc artifact sinh tự động.
-- [ ] Đã cập nhật tài liệu liên quan (`README.md`, `docs/`, `contracts/`) nếu có thay đổi kiến trúc, cấu hình hoặc hợp đồng dữ liệu.
+<!-- Select one option and describe any migration steps or downstream impact (dbt, BI, API). -->
+
+- [ ] **None** — no Data Contract, Database Schema, or Breaking Change impact.
+- [ ] **Non-breaking change** (e.g. adding nullable columns, relaxing bounds, adding new tables or models).
+- [ ] **Breaking change** *(must update `contracts/`, bump MAJOR version if applicable, use `!` / `BREAKING CHANGE:` in commit, and document the migration plan below)*.
+
+**Migration / Impact Notes (if applicable):**
+
+- 
+
+## 5. Pre-Merge Checklist
+
+- [ ] Branch name follows `<type>/<scope>-<short-kebab-description>` (no `phase-*`, `sprint-*`, or personal names).
+- [ ] Commits follow **Conventional Commits** (`<type>(<scope>): <imperative summary>`) and are organized as atomic commits.
+- [ ] No secrets, credentials (`.env`, API keys), or generated artifacts committed.
+- [ ] Relevant documentation updated (`README.md`, `docs/`, `contracts/`) for any architecture, config, or contract change.

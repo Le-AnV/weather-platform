@@ -10,6 +10,12 @@
 [![Docker](https://img.shields.io/badge/Docker-slim--bookworm-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 
+## 📚 Documentation
+
+- [Project Overview & Architecture (Vietnamese)](docs/project-overview.md) — Data scope (25 Vietnam & ASEAN locations), Hybrid Medallion Lakehouse + Data Warehouse architecture, tech stack, and roadmap.
+- [Git Branching & Commit Conventions](docs/conventions/git-branching.md) — Branch naming rules, Conventional Commits, and PR workflow.
+- [Data Contracts](contracts/README.md) — Medallion boundary contracts (`bronze/`, `silver/`, `gold/`) and schema/quality standards.
+
 ---
 
 ## 🎯 Problem Statement & Key Features
@@ -33,7 +39,7 @@ Obtaining clean, queryable historical weather data for a specific city typically
 
 ### High-Level Overview
 
-![Architecture](assets/architecture_diagram.png)
+![Architecture](docs/assets/architecture_diagram.png)
 ### ETL Stage Detail
 
 ```mermaid
@@ -69,7 +75,7 @@ sequenceDiagram
 ```
 
 ### Database Star Schema
-![Database](assets/schema.png)
+![Database](docs/assets/schema.png)
 
 
 ---
@@ -148,7 +154,7 @@ The Flask web dashboard provides an intuitive glassmorphism interface for visual
 - **Modern Aesthetics** — Be Vietnam Pro typography, smooth animations, and translucent glass effects
 
 ### Interface Screenshots
-![Website](assets/web_inference.png)
+![Website](docs/assets/web_inference.png)
 
 
 

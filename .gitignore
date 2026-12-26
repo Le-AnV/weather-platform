@@ -240,3 +240,24 @@ dist/
 # Cache
 __pycache__/
 *.pyc
+
+# Airflow runtime artifacts
+logs/
+airflow-logs/
+plugins/
+
+# Local MinIO and container runtime data
+minio-data/
+.minio.sys/
+
+# uv local cache
+.uv/
+
+# dbt runtime artifacts
+warehouse/dbt/target/
+warehouse/dbt/dbt_packages/
+warehouse/dbt/logs/
+
+# Keep canonical template and location catalog tracked
+!.env.example
+!config/locations.yaml

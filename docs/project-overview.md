@@ -311,7 +311,9 @@ flowchart TD
 
 > **Lưu ý về quy ước Git**: Tên giai đoạn dưới đây chỉ dùng để quản lý lộ trình sản phẩm. Khi phát triển trên Git, **KHÔNG đặt tên branch theo số giai đoạn** (`phase-1`, `phase-2`...); mỗi tính năng/hạng mục kỹ thuật sử dụng tên branch tường minh theo [docs/conventions/git-branching.md](./conventions/git-branching.md).
 
-### Giai đoạn 1 — Nền tảng Hạ tầng Local, Core Package & Cấu trúc Enterprise *(Đang triển khai)*
+### Giai đoạn 1 — Nền tảng Hạ tầng Local, Core Package & Cấu trúc Enterprise *(Đã hoàn thành — PR #1)*
+
+> Tài liệu chi tiết (tiếng Anh): **[docs/milestones/01-platform-foundation.md](./milestones/01-platform-foundation.md)**
 
 - **Mục tiêu**: Xây dựng hạ tầng local reproducible hoàn toàn bằng Docker Compose, đóng gói thư viện lõi `weather_platform`, chuẩn hóa danh mục 25 địa điểm và cấu trúc thư mục doanh nghiệp sạch sẽ.
 - **Hạng mục công việc cụ thể**:
@@ -323,7 +325,7 @@ flowchart TD
 - **Deliverables**: `docker-compose.yml`, `infra/postgres/init/*.sql`, `config/locations.yaml`, `src/weather_platform/`, `tests/unit/`, `orchestration/airflow/dags/platform_healthcheck_dag.py`, `docs/`, `contracts/README.md`.
 - **Definition of Done (DoD)**: `make validate-compose`, `make lint`, `make test` đều xanh; `docker compose up -d` khởi chạy thành công Postgres/MinIO/Airflow; DAG `platform_healthcheck` xác nhận kết nối đủ 3 buckets MinIO, Postgres và 25 địa điểm.
 - **Ví dụ branch tường minh**:
-  - `feat/airflow-minio-postgres-foundation` *(branch hiện tại)*
+  - `feat/airflow-minio-postgres-foundation` *(đã merge qua PR #1)*
   - `docs/architecture-and-git-conventions`
 
 ### Giai đoạn 2 — Data Contracts, Multi-Source Ingestion, Medallion Lakehouse & Backfill 2 năm
@@ -401,6 +403,9 @@ weather-platform/
 │   ├── assets/                             # Sơ đồ kiến trúc, schema, ảnh giao diện
 │   ├── conventions/
 │   │   └── git-branching.md                # Quy chuẩn đặt tên branch, commit & PR
+│   ├── milestones/                         # Báo cáo kỹ thuật chi tiết từng phase (English)
+│   │   ├── README.md                       # Danh mục & template chuẩn cho các milestone
+│   │   └── 01-platform-foundation.md       # Báo cáo hoàn thành Giai đoạn 1 & Database Design
 │   └── project-overview.md                 # Tài liệu tổng quan & kiến trúc dự án (file này)
 ├── infra/                                  # Hạ tầng & Dockerfiles (Infrastructure)
 │   ├── docker/

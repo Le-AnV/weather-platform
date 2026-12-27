@@ -13,7 +13,7 @@
 ## 📚 Documentation
 
 - [Project Overview & Architecture (Vietnamese)](docs/project-overview.md) — Data scope (25 Vietnam & ASEAN locations), Hybrid Medallion Lakehouse + Data Warehouse architecture, tech stack, and roadmap.
-- [Delivery Milestones](docs/milestones/README.md) — Per-phase technical delivery reports and database design records ([Milestone 01: Platform Foundation](docs/milestones/01-platform-foundation.md)).
+- [Delivery Milestones](docs/milestones/README.md) — Per-phase technical delivery reports and database design records ([Milestone 01: Platform Foundation](docs/milestones/01-platform-foundation.md), [Milestone 02: Ingestion, Data Contracts & Lakehouse](docs/milestones/02-ingestion-lakehouse-backfill.md)).
 - [Git Branching & Commit Conventions](docs/conventions/git-branching.md) — Branch naming rules, Conventional Commits, and PR workflow.
 - [Data Contracts](contracts/README.md) — Medallion boundary contracts (`bronze/`, `silver/`, `gold/`) and schema/quality standards.
 

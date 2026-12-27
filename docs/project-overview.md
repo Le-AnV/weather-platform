@@ -328,7 +328,9 @@ flowchart TD
   - `feat/airflow-minio-postgres-foundation` *(đã merge qua PR #1)*
   - `docs/architecture-and-git-conventions`
 
-### Giai đoạn 2 — Data Contracts, Multi-Source Ingestion, Medallion Lakehouse & Backfill 2 năm
+### Giai đoạn 2 — Data Contracts, Multi-Source Ingestion, Medallion Lakehouse & Backfill 2 năm *(Đã triển khai — nhánh `feat/medallion-ingestion-lakehouse-backfill`)*
+
+> Tài liệu chi tiết (tiếng Anh): **[docs/milestones/02-ingestion-lakehouse-backfill.md](./milestones/02-ingestion-lakehouse-backfill.md)**
 
 - **Mục tiêu**: Đưa dữ liệu thật từ đa nguồn (Open-Meteo Weather Archive, 7-day Forecast, Air Quality và tùy chọn Visual Crossing) chảy xuyên suốt từ API → Bronze → Contract Gate → Silver Parquet / Quarantine → PostgreSQL `raw.*`, hoàn tất backfill 2 năm (~900K–1M+ dòng).
 - **Hạng mục công việc cụ thể**:
@@ -398,14 +400,25 @@ weather-platform/
 ├── config/                                 # Cấu hình tĩnh theo domain
 │   └── locations.yaml                      # Danh mục chuẩn 25 địa điểm (20 VN + 5 ASEAN)
 ├── contracts/                              # Data Contracts (Bronze / Silver / Gold YAML)
-│   └── README.md                           # Quy chuẩn hợp đồng dữ liệu & mẫu Silver contract
+│   ├── README.md                           # Quy chuẩn hợp đồng dữ liệu & mẫu Silver contract
+│   ├── bronze/                             # 4 hợp đồng phát hiện schema drift từ Upstream API
+│   │   ├── open_meteo_air_quality.yaml
+│   │   ├── open_meteo_forecast.yaml
+│   │   ├── open_meteo_weather.yaml
+│   │   └── visual_crossing_weather.yaml
+│   └── silver/                             # 4 hợp đồng Lakehouse (Pandera Gate ↔ raw.* DDL)
+│       ├── air_quality_hourly.yaml
+│       ├── weather_daily.yaml
+│       ├── weather_forecast_hourly.yaml
+│       └── weather_hourly.yaml
 ├── docs/                                   # Tài liệu kỹ thuật & tài nguyên hình ảnh
 │   ├── assets/                             # Sơ đồ kiến trúc, schema, ảnh giao diện
 │   ├── conventions/
 │   │   └── git-branching.md                # Quy chuẩn đặt tên branch, commit & PR
 │   ├── milestones/                         # Báo cáo kỹ thuật chi tiết từng phase (English)
 │   │   ├── README.md                       # Danh mục & template chuẩn cho các milestone
-│   │   └── 01-platform-foundation.md       # Báo cáo hoàn thành Giai đoạn 1 & Database Design
+│   │   ├── 01-platform-foundation.md       # Báo cáo hoàn thành Giai đoạn 1 & Database Design
+│   │   └── 02-ingestion-lakehouse-backfill.md # Báo cáo hoàn thành Giai đoạn 2 (Ingestion/Contracts/Lakehouse)
 │   └── project-overview.md                 # Tài liệu tổng quan & kiến trúc dự án (file này)
 ├── infra/                                  # Hạ tầng & Dockerfiles (Infrastructure)
 │   ├── docker/
@@ -428,13 +441,28 @@ weather-platform/
 │           └── platform_healthcheck_dag.py # DAG kiểm tra sức khỏe hạ tầng (platform_healthcheck)
 ├── src/                                    # Mã nguồn Python chính
 │   ├── weather_platform/                   # Core DE package (được cài vào Airflow & dev env)
+│   │   ├── cli.py                          # CLI thống nhất (`weather-platform`: ingest-daily, backfill, audit-silver)
 │   │   ├── config.py                       # Pydantic v2 BaseSettings (Postgres, S3/MinIO, APIs)
 │   │   ├── locations.py                    # Loader & validator cho 25 địa điểm
 │   │   ├── storage.py                      # S3-compatible client & Medallion key builders
 │   │   ├── db.py                           # SQLAlchemy/psycopg2 helpers & meta.pipeline_runs audit
 │   │   ├── logging.py                      # Structured logging helpers
-│   │   └── etl/
-│   │       └── normalizers.py              # Hàm chuẩn hóa dữ liệu thời tiết thuần Python
+│   │   ├── analytics/                      # Truy vấn phân tích DuckDB trực tiếp trên Silver Parquet
+│   │   │   └── duckdb_queries.py           # SilverDuckDBAnalytics (local + S3 httpfs, zero-copy Polars)
+│   │   ├── contracts/                      # Tải YAML Contracts & Pandera/Bronze validators
+│   │   │   ├── loader.py                   # Pydantic v2 contract models & YAML loader
+│   │   │   └── validators.py               # Bronze schema-drift check & Pandera Polars Silver gate
+│   │   ├── etl/                            # Chuẩn hóa & Silver/Quarantine pipeline
+│   │   │   ├── normalizers.py              # Hàm chuẩn hóa dữ liệu thời tiết thuần Python
+│   │   │   ├── transforms.py               # Polars transformers đa nguồn, WMO map & IANA UTC/local
+│   │   │   └── silver_pipeline.py          # Bronze -> Contract Gate -> Silver Parquet / Quarantine
+│   │   ├── ingestion/                      # Multi-source HTTP clients & Bronze writer
+│   │   │   ├── http_client.py              # ResilientHttpClient (httpx + tenacity + pacing)
+│   │   │   ├── open_meteo.py               # OpenMeteoClient (Archive, Forecast, Air Quality) & chunking
+│   │   │   ├── visual_crossing.py          # VisualCrossingClient (optional reconciliation)
+│   │   │   └── bronze_writer.py            # Bronze envelope (.json.gz) & resumable skip_existing
+│   │   └── warehouse/                      # PostgreSQL raw.* bulk loader
+│   │       └── loader.py                   # Idempotent execute_values upsert & pipeline audit
 │   └── weather_api/                        # Tầng Serving Web UI & REST API (Flask/Gunicorn)
 │       ├── app.py
 │       ├── config.py
@@ -443,14 +471,21 @@ weather-platform/
 │       └── templates/
 ├── tests/                                  # Bộ kiểm thử tự động (pytest)
 │   ├── conftest.py                         # Shared fixtures (moto S3, test settings)
-│   ├── unit/                               # Unit tests cô lập cho từng module lõi
+│   ├── unit/                               # Unit tests cô lập 100% offline (252 tests)
+│   │   ├── test_cli.py
 │   │   ├── test_config.py
+│   │   ├── test_contracts.py
 │   │   ├── test_db_and_logging.py
+│   │   ├── test_duckdb_analytics.py
+│   │   ├── test_ingestion.py
 │   │   ├── test_locations.py
 │   │   ├── test_normalizers.py
-│   │   └── test_storage.py
-│   └── integration/                        # Integration tests (GĐ 2+: MinIO, Postgres, E2E)
-│       └── .gitkeep
+│   │   ├── test_silver_pipeline.py
+│   │   ├── test_storage.py
+│   │   └── test_warehouse_loader.py
+│   └── integration/                        # Integration tests chạy trên Docker Postgres + MinIO thật
+│       ├── .gitkeep
+│       └── test_phase2_e2e_pipeline.py     # Live E2E Medallion + DuckDB test suite (7 tests)
 ├── warehouse/                              # Tầng Analytics Engineering
 │   └── dbt/                                # Dự án dbt-core (staging / intermediate / marts, GĐ 3)
 │       └── .gitkeep

@@ -227,14 +227,18 @@ class ObjectStorageClient:
             content_encoding="gzip",
         )
 
-    def get_json_gz(self, bucket: str, key: str) -> Any:
-        """Download, decompress, and deserialize a gzip-compressed JSON object."""
+    def get_bytes(self, bucket: str, key: str) -> bytes:
+        """Download and return the raw bytes of an object."""
         response = self._client.get_object(Bucket=bucket, Key=key)
         body = response["Body"]
         try:
-            raw_bytes = body.read()
+            return bytes(body.read())
         finally:
             body.close()
+
+    def get_json_gz(self, bucket: str, key: str) -> Any:
+        """Download, decompress, and deserialize a gzip-compressed JSON object."""
+        raw_bytes = self.get_bytes(bucket, key)
         decompressed = gzip.decompress(raw_bytes)
         return json.loads(decompressed.decode("utf-8"))
 

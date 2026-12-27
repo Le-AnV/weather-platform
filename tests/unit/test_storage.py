@@ -112,6 +112,18 @@ class TestObjectStorageClientWithMoto:
                 b"raw-bytes",
                 content_type="application/octet-stream",
             )
+            assert storage.get_bytes("bronze", extra_key) == b"raw-bytes"
+
+            silver_key = build_silver_key("weather_daily", 2026, 4, "hanoi")
+            binary_payload = b"PAR1\x00\x01\x02binary-parquet-payloadPAR1"
+            silver_uri = storage.put_bytes(
+                "silver",
+                silver_key,
+                binary_payload,
+                content_type="application/vnd.apache.parquet",
+            )
+            assert silver_uri == f"s3://silver/{silver_key}"
+            assert storage.get_bytes("silver", silver_key) == binary_payload
 
             all_keys = storage.list_keys("bronze", prefix="source=open-meteo/")
             assert sorted(all_keys) == sorted([key, extra_key])
@@ -135,6 +147,35 @@ class TestObjectStorageClientWithMoto:
 
 
 class TestObjectStorageClientErrorHandlingAndMocking:
+    def test_get_bytes_always_closes_body_stream(self) -> None:
+        raw_payload = b"PAR1-test-bytes"
+        body = MagicMock(wraps=io.BytesIO(raw_payload))
+
+        mock_s3 = MagicMock()
+        mock_s3.get_object.return_value = {"Body": body}
+
+        storage = ObjectStorageClient(
+            settings=StorageSettings(_env_file=None),
+            client=mock_s3,
+        )
+        assert storage.get_bytes("silver", "data.parquet") == raw_payload
+        body.close.assert_called_once()
+
+    def test_get_bytes_closes_body_stream_on_read_error(self) -> None:
+        body = MagicMock()
+        body.read.side_effect = OSError("stream interrupted")
+
+        mock_s3 = MagicMock()
+        mock_s3.get_object.return_value = {"Body": body}
+
+        storage = ObjectStorageClient(
+            settings=StorageSettings(_env_file=None),
+            client=mock_s3,
+        )
+        with pytest.raises(OSError, match="stream interrupted"):
+            storage.get_bytes("silver", "broken.parquet")
+        body.close.assert_called_once()
+
     def test_get_json_gz_always_closes_body_stream(self) -> None:
         payload = {"status": "ok", "values": [1, 2, 3]}
         compressed = gzip.compress(json.dumps(payload).encode("utf-8"))

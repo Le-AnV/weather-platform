@@ -16,7 +16,9 @@ RUN uv pip install --no-cache \
     "python-dotenv>=1.0" \
     "polars>=1.0" \
     "httpx>=0.27" \
-    "tenacity>=8.3"
+    "tenacity>=8.3" \
+    "pandera[polars]>=0.20" \
+    "duckdb>=1.1"
 
 COPY --chown=airflow:root pyproject.toml /opt/airflow/pyproject.toml
 COPY --chown=airflow:root src /opt/airflow/src

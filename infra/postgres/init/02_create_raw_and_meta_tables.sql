@@ -141,6 +141,7 @@ CREATE TABLE IF NOT EXISTS raw.air_quality_hourly (
     location_slug       TEXT NOT NULL,
     obs_timestamp_utc   TIMESTAMPTZ NOT NULL,
     obs_date            DATE NOT NULL,
+    obs_hour            SMALLINT CHECK (obs_hour >= 0 AND obs_hour <= 23),
     pm2_5               DOUBLE PRECISION,
     pm10                DOUBLE PRECISION,
     carbon_monoxide     DOUBLE PRECISION,
@@ -153,6 +154,9 @@ CREATE TABLE IF NOT EXISTS raw.air_quality_hourly (
     ingested_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (source, location_slug, obs_timestamp_utc)
 );
+
+ALTER TABLE raw.air_quality_hourly
+    ADD COLUMN IF NOT EXISTS obs_hour SMALLINT CHECK (obs_hour >= 0 AND obs_hour <= 23);
 
 CREATE INDEX IF NOT EXISTS idx_raw_air_quality_hourly_loc_date
     ON raw.air_quality_hourly (location_slug, obs_date);
@@ -171,14 +175,20 @@ CREATE TABLE IF NOT EXISTS raw.weather_forecast_hourly (
     humidity              DOUBLE PRECISION,
     precip                DOUBLE PRECISION,
     precipprob            DOUBLE PRECISION,
+    rain                  DOUBLE PRECISION,
     windspeed             DOUBLE PRECISION,
     winddir               DOUBLE PRECISION,
     cloudcover            DOUBLE PRECISION,
     pressure              DOUBLE PRECISION,
     conditions            TEXT,
+    weather_code          SMALLINT,
     ingested_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (source, location_slug, forecast_issued_date, target_timestamp_utc)
 );
+
+ALTER TABLE raw.weather_forecast_hourly
+    ADD COLUMN IF NOT EXISTS rain DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS weather_code SMALLINT;
 
 CREATE INDEX IF NOT EXISTS idx_raw_weather_forecast_hourly_loc_issued
     ON raw.weather_forecast_hourly (location_slug, forecast_issued_date);

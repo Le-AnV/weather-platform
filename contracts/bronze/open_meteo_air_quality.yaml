@@ -1,0 +1,104 @@
+contract:
+  id: weather-platform.bronze.open_meteo_air_quality
+  version: "1.0.0"
+  layer: bronze
+  dataset: open_meteo_air_quality
+  owner: data-engineering
+  status: active
+  description: >
+    Raw hourly air quality and UV JSON payload ingested from Open-Meteo Air Quality
+    API (/v1/air-quality) containing PM2.5, PM10, trace gases, and US/EU AQI.
+
+storage:
+  bucket: bronze
+  format: json
+  compression: gzip
+  path_template: "source=open_meteo_air_quality/location={location_slug}/dt={YYYY-MM-DD}/{filename}"
+  warehouse_target: null
+
+primary_key:
+  - latitude
+  - longitude
+  - timezone
+
+schema:
+  - name: latitude
+    type: float64
+    nullable: false
+    unit: degrees
+    bounds: { min: -90.0, max: 90.0 }
+    description: "Resolved model grid latitude returned by Open-Meteo Air Quality."
+
+  - name: longitude
+    type: float64
+    nullable: false
+    unit: degrees
+    bounds: { min: -180.0, max: 180.0 }
+    description: "Resolved model grid longitude returned by Open-Meteo Air Quality."
+
+  - name: timezone
+    type: string
+    nullable: false
+    description: "IANA timezone applied to air quality hourly timestamps."
+
+  - name: utc_offset_seconds
+    type: int64
+    nullable: true
+    unit: seconds
+    description: "UTC offset in seconds corresponding to the requested timezone."
+
+  - name: hourly
+    type: object
+    nullable: false
+    required_fields:
+      - time
+    expected_fields:
+      - time
+      - pm2_5
+      - pm10
+      - carbon_monoxide
+      - nitrogen_dioxide
+      - sulphur_dioxide
+      - ozone
+      - uv_index
+      - us_aqi
+      - european_aqi
+    description: "Parallel column arrays for hourly air quality observations."
+
+quality_rules:
+  - name: required_top_level_keys
+    expression: "latitude IS NOT NULL AND longitude IS NOT NULL AND hourly IS NOT NULL"
+    severity: fail_pipeline
+    description: "Stop batch if coordinate metadata or hourly air quality section is missing."
+
+  - name: aligned_array_lengths
+    expression: "len(hourly[field]) == len(hourly['time']) for all list fields in hourly"
+    severity: fail_pipeline
+    description: "Ensure all pollutant and AQI arrays align with the hourly time array."
+
+  - name: schema_drift_detection
+    expression: "keys(hourly) == expected_fields(hourly)"
+    severity: warn
+    description: "Emit drift warnings when upstream air quality fields are added or missing."
+
+sla:
+  freshness_hours: 26
+  min_completeness_ratio: 0.95
+  max_quarantine_ratio: 0.05
+
+quarantine:
+  bucket: quarantine
+  path_template: "source=open_meteo_air_quality/location={location_slug}/dt={YYYY-MM-DD}/run_id={run_id}.json.gz"
+  include_violation_reason: true
+  audit_table: "meta.pipeline_runs"
+  action: fail_pipeline
+
+evolution_policy:
+  non_breaking:
+    - "Adding a new optional pollutant or AQI index to expected_fields"
+  breaking:
+    - "Removing or renaming required keys (latitude, longitude, hourly, hourly.time)"
+    - "Changing pollutant concentration units (ug/m3)"
+  breaking_change_process: >
+    Bump MAJOR version, update transform_open_meteo_air_quality and Silver
+    air_quality_hourly contract in the same PR.

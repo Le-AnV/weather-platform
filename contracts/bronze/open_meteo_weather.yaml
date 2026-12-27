@@ -1,0 +1,141 @@
+contract:
+  id: weather-platform.bronze.open_meteo_weather
+  version: "1.0.0"
+  layer: bronze
+  dataset: open_meteo_weather
+  owner: data-engineering
+  status: active
+  description: >
+    Raw historical weather JSON payload ingested from Open-Meteo Archive API
+    (/v1/archive) containing daily and hourly arrays for a single canonical location.
+
+storage:
+  bucket: bronze
+  format: json
+  compression: gzip
+  path_template: "source=open_meteo_weather/location={location_slug}/dt={YYYY-MM-DD}/{filename}"
+  warehouse_target: null
+
+primary_key:
+  - latitude
+  - longitude
+  - timezone
+
+schema:
+  - name: latitude
+    type: float64
+    nullable: false
+    unit: degrees
+    bounds: { min: -90.0, max: 90.0 }
+    description: "Resolved model grid latitude returned by Open-Meteo."
+
+  - name: longitude
+    type: float64
+    nullable: false
+    unit: degrees
+    bounds: { min: -180.0, max: 180.0 }
+    description: "Resolved model grid longitude returned by Open-Meteo."
+
+  - name: timezone
+    type: string
+    nullable: false
+    description: "IANA timezone applied to local timestamps in the payload."
+
+  - name: utc_offset_seconds
+    type: int64
+    nullable: true
+    unit: seconds
+    description: "UTC offset in seconds corresponding to the requested timezone."
+
+  - name: daily
+    type: object
+    nullable: false
+    required_fields:
+      - time
+    expected_fields:
+      - time
+      - weather_code
+      - temperature_2m_max
+      - temperature_2m_min
+      - temperature_2m_mean
+      - apparent_temperature_max
+      - apparent_temperature_min
+      - apparent_temperature_mean
+      - sunrise
+      - sunset
+      - daylight_duration
+      - sunshine_duration
+      - uv_index_max
+      - precipitation_sum
+      - rain_sum
+      - snowfall_sum
+      - precipitation_hours
+      - wind_speed_10m_max
+      - wind_gusts_10m_max
+      - wind_direction_10m_dominant
+      - shortwave_radiation_sum
+    description: "Parallel column arrays for daily weather aggregates."
+
+  - name: hourly
+    type: object
+    nullable: false
+    required_fields:
+      - time
+    expected_fields:
+      - time
+      - temperature_2m
+      - relative_humidity_2m
+      - dew_point_2m
+      - apparent_temperature
+      - precipitation
+      - rain
+      - snowfall
+      - snow_depth
+      - weather_code
+      - pressure_msl
+      - surface_pressure
+      - cloud_cover
+      - wind_speed_10m
+      - wind_direction_10m
+      - wind_gusts_10m
+      - shortwave_radiation
+    description: "Parallel column arrays for hourly weather observations."
+
+quality_rules:
+  - name: required_top_level_keys
+    expression: "latitude IS NOT NULL AND longitude IS NOT NULL AND daily IS NOT NULL AND hourly IS NOT NULL"
+    severity: fail_pipeline
+    description: "Stop ingestion batch if core coordinate or array sections are missing."
+
+  - name: aligned_array_lengths
+    expression: "len(section[field]) == len(section['time']) for all list fields in daily and hourly"
+    severity: fail_pipeline
+    description: "Ensure all parallel time-series arrays match the length of the time axis."
+
+  - name: schema_drift_detection
+    expression: "keys(daily) == expected_fields(daily) AND keys(hourly) == expected_fields(hourly)"
+    severity: warn
+    description: "Emit drift warnings when upstream adds or drops expected weather variables."
+
+sla:
+  freshness_hours: 26
+  min_completeness_ratio: 0.98
+  max_quarantine_ratio: 0.05
+
+quarantine:
+  bucket: quarantine
+  path_template: "source=open_meteo_weather/location={location_slug}/dt={YYYY-MM-DD}/run_id={run_id}.json.gz"
+  include_violation_reason: true
+  audit_table: "meta.pipeline_runs"
+  action: fail_pipeline
+
+evolution_policy:
+  non_breaking:
+    - "Adding a new optional upstream variable to expected_fields"
+    - "Adding optional top-level metadata fields"
+  breaking:
+    - "Removing or renaming required top-level keys (latitude, longitude, daily, hourly)"
+    - "Changing timestamp format or measurement units returned by upstream"
+  breaking_change_process: >
+    Bump MAJOR version, update Open-Meteo normalizer/transforms in the same PR,
+    and preserve historical Bronze payloads immutably in MinIO.

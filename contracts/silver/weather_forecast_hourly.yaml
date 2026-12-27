@@ -1,0 +1,185 @@
+contract:
+  id: weather-platform.silver.weather_forecast_hourly
+  version: "1.0.0"
+  layer: silver
+  dataset: weather_forecast_hourly
+  owner: data-engineering
+  status: active
+  description: >
+    Standardized hourly weather forecast snapshots across 25 Vietnam and ASEAN
+    locations keyed by forecast_issued_date and target_timestamp_utc for
+    forecast accuracy analysis.
+
+storage:
+  bucket: silver
+  format: parquet
+  compression: snappy
+  path_template: "weather_forecast_hourly/year={YYYY}/month={MM}/location={location_slug}/data.parquet"
+  warehouse_target: "raw.weather_forecast_hourly"
+
+primary_key:
+  - source
+  - location_slug
+  - forecast_issued_date
+  - target_timestamp_utc
+
+schema:
+  - name: source
+    type: string
+    nullable: false
+    allowed_values: ["open_meteo", "visual_crossing"]
+    description: "Upstream data provider identifier."
+
+  - name: location_slug
+    type: string
+    nullable: false
+    reference: "config/locations.yaml#locations[].slug"
+    description: "Canonical kebab-case location slug (25 Vietnam & ASEAN cities)."
+
+  - name: forecast_issued_date
+    type: date
+    nullable: false
+    description: "Local calendar date when the forecast snapshot was issued."
+
+  - name: target_timestamp_utc
+    type: timestamptz
+    nullable: false
+    timezone: UTC
+    description: "Target forecast timestamp normalized to UTC."
+
+  - name: lead_hours
+    type: int16
+    nullable: false
+    bounds: { min: 0, max: 384 }
+    description: "Forecast lead time in non-negative hours from 00:00 local on forecast_issued_date."
+
+  - name: temp
+    type: float64
+    nullable: false
+    unit: "celsius"
+    bounds: { min: -20.0, max: 55.0 }
+    description: "Forecast air temperature at 2m height."
+
+  - name: feelslike
+    type: float64
+    nullable: true
+    unit: "celsius"
+    bounds: { min: -25.0, max: 65.0 }
+    description: "Forecast apparent / feels-like temperature."
+
+  - name: humidity
+    type: float64
+    nullable: true
+    unit: "percent"
+    bounds: { min: 0.0, max: 100.0 }
+    description: "Forecast relative humidity percentage."
+
+  - name: precip
+    type: float64
+    nullable: true
+    unit: "mm"
+    bounds: { min: 0.0, max: 500.0 }
+    description: "Forecast total hourly precipitation."
+
+  - name: precipprob
+    type: float64
+    nullable: true
+    unit: "percent"
+    bounds: { min: 0.0, max: 100.0 }
+    description: "Forecast hourly precipitation probability percentage."
+
+  - name: rain
+    type: float64
+    nullable: true
+    unit: "mm"
+    bounds: { min: 0.0, max: 500.0 }
+    description: "Forecast hourly liquid rainfall."
+
+  - name: windspeed
+    type: float64
+    nullable: true
+    unit: "km/h"
+    bounds: { min: 0.0, max: 300.0 }
+    description: "Forecast wind speed at 10m height."
+
+  - name: winddir
+    type: float64
+    nullable: true
+    unit: "degrees"
+    bounds: { min: 0.0, max: 360.0 }
+    description: "Forecast wind direction in meteorological degrees."
+
+  - name: cloudcover
+    type: float64
+    nullable: true
+    unit: "percent"
+    bounds: { min: 0.0, max: 100.0 }
+    description: "Forecast total cloud cover percentage."
+
+  - name: pressure
+    type: float64
+    nullable: true
+    unit: "hPa"
+    bounds: { min: 870.0, max: 1085.0 }
+    description: "Forecast mean sea-level atmospheric pressure."
+
+  - name: conditions
+    type: string
+    nullable: true
+    description: "Human-readable weather condition derived from WMO weather code."
+
+  - name: weather_code
+    type: int16
+    nullable: true
+    bounds: { min: 0, max: 99 }
+    description: "WMO weather interpretation code."
+
+  - name: ingested_at
+    type: timestamptz
+    nullable: false
+    timezone: UTC
+    description: "Timestamp when the forecast record passed the Silver contract gate."
+
+quality_rules:
+  - name: unique_primary_key
+    expression: "unique(source, location_slug, forecast_issued_date, target_timestamp_utc)"
+    severity: fail_pipeline
+    description: "Deduplicate forecast snapshots by primary key retaining the latest ingested_at."
+
+  - name: valid_catalog_location
+    expression: "location_slug IN config/locations.yaml"
+    severity: quarantine_row
+    description: "Ensure location_slug matches one of the 25 canonical VN/ASEAN cities."
+
+  - name: non_negative_lead_hours
+    expression: "lead_hours >= 0"
+    severity: quarantine_row
+    description: "Forecast lead time cannot be negative."
+
+  - name: precip_non_negative_rain
+    expression: "rain IS NULL OR precip IS NULL OR rain <= precip + 0.01"
+    severity: quarantine_row
+    description: "Forecast rainfall cannot exceed total forecast precipitation beyond tolerance."
+
+sla:
+  freshness_hours: 24
+  min_completeness_ratio: 0.98
+  max_quarantine_ratio: 0.05
+
+quarantine:
+  bucket: quarantine
+  path_template: "source={source}/location={location_slug}/dt={YYYY-MM-DD}/run_id={run_id}.json.gz"
+  include_violation_reason: true
+  audit_table: "meta.pipeline_runs"
+  action: quarantine_row
+
+evolution_policy:
+  non_breaking:
+    - "Adding a new nullable forecast attribute"
+    - "Relaxing lead_hours upper bound for longer forecast horizons"
+  breaking:
+    - "Removing or renaming an existing column"
+    - "Changing data type or primary_key columns"
+  breaking_change_process: >
+    Bump MAJOR version, notify downstream dbt/BI/API consumers via PR,
+    and keep backward compatibility for at least 1 release cycle.

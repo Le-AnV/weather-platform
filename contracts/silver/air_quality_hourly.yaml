@@ -1,0 +1,156 @@
+contract:
+  id: weather-platform.silver.air_quality_hourly
+  version: "1.0.0"
+  layer: silver
+  dataset: air_quality_hourly
+  owner: data-engineering
+  status: active
+  description: >
+    Cleaned and standardized hourly air quality and UV observations across
+    25 Vietnam and ASEAN locations, stored as Hive-partitioned Snappy Parquet.
+
+storage:
+  bucket: silver
+  format: parquet
+  compression: snappy
+  path_template: "air_quality_hourly/year={YYYY}/month={MM}/location={location_slug}/data.parquet"
+  warehouse_target: "raw.air_quality_hourly"
+
+primary_key:
+  - source
+  - location_slug
+  - obs_timestamp_utc
+
+schema:
+  - name: source
+    type: string
+    nullable: false
+    allowed_values: ["open_meteo", "visual_crossing"]
+    description: "Upstream data provider identifier."
+
+  - name: location_slug
+    type: string
+    nullable: false
+    reference: "config/locations.yaml#locations[].slug"
+    description: "Canonical kebab-case location slug (25 Vietnam & ASEAN cities)."
+
+  - name: obs_timestamp_utc
+    type: timestamptz
+    nullable: false
+    timezone: UTC
+    description: "Observation timestamp normalized to UTC."
+
+  - name: obs_date
+    type: date
+    nullable: false
+    description: "Observation calendar date in the location's local timezone."
+
+  - name: obs_hour
+    type: int16
+    nullable: false
+    bounds: { min: 0, max: 23 }
+    description: "Local 24-hour clock hour (0-23)."
+
+  - name: pm2_5
+    type: float64
+    nullable: true
+    unit: "ug/m3"
+    bounds: { min: 0.0, max: 2000.0 }
+    description: "Particulate matter <= 2.5 micrometers concentration."
+
+  - name: pm10
+    type: float64
+    nullable: true
+    unit: "ug/m3"
+    bounds: { min: 0.0, max: 3000.0 }
+    description: "Particulate matter <= 10 micrometers concentration."
+
+  - name: carbon_monoxide
+    type: float64
+    nullable: true
+    unit: "ug/m3"
+    bounds: { min: 0.0, max: 50000.0 }
+    description: "Carbon monoxide (CO) concentration."
+
+  - name: nitrogen_dioxide
+    type: float64
+    nullable: true
+    unit: "ug/m3"
+    bounds: { min: 0.0, max: 2000.0 }
+    description: "Nitrogen dioxide (NO2) concentration."
+
+  - name: sulphur_dioxide
+    type: float64
+    nullable: true
+    unit: "ug/m3"
+    bounds: { min: 0.0, max: 2000.0 }
+    description: "Sulphur dioxide (SO2) concentration."
+
+  - name: ozone
+    type: float64
+    nullable: true
+    unit: "ug/m3"
+    bounds: { min: 0.0, max: 1000.0 }
+    description: "Ground-level ozone (O3) concentration."
+
+  - name: uv_index
+    type: float64
+    nullable: true
+    unit: "index"
+    bounds: { min: 0.0, max: 20.0 }
+    description: "UV radiation index."
+
+  - name: us_aqi
+    type: float64
+    nullable: true
+    unit: "index"
+    bounds: { min: 0.0, max: 1000.0 }
+    description: "United States EPA Air Quality Index."
+
+  - name: european_aqi
+    type: float64
+    nullable: true
+    unit: "index"
+    bounds: { min: 0.0, max: 1000.0 }
+    description: "European Air Quality Index."
+
+  - name: ingested_at
+    type: timestamptz
+    nullable: false
+    timezone: UTC
+    description: "Timestamp when the record passed the Silver contract gate."
+
+quality_rules:
+  - name: unique_primary_key
+    expression: "unique(source, location_slug, obs_timestamp_utc)"
+    severity: fail_pipeline
+    description: "Deduplicate records by primary key retaining the latest ingested_at."
+
+  - name: valid_catalog_location
+    expression: "location_slug IN config/locations.yaml"
+    severity: quarantine_row
+    description: "Ensure location_slug matches one of the 25 canonical VN/ASEAN cities."
+
+sla:
+  freshness_hours: 26
+  min_completeness_ratio: 0.95
+  max_quarantine_ratio: 0.05
+
+quarantine:
+  bucket: quarantine
+  path_template: "source={source}/location={location_slug}/dt={YYYY-MM-DD}/run_id={run_id}.json.gz"
+  include_violation_reason: true
+  audit_table: "meta.pipeline_runs"
+  action: quarantine_row
+
+evolution_policy:
+  non_breaking:
+    - "Adding a new nullable pollutant or AQI column"
+    - "Relaxing physical bounds with documented justification"
+  breaking:
+    - "Removing or renaming an existing column"
+    - "Changing data type or concentration units (ug/m3)"
+    - "Changing primary_key columns"
+  breaking_change_process: >
+    Bump MAJOR version, notify downstream dbt/BI/API consumers via PR,
+    and keep backward compatibility for at least 1 release cycle.

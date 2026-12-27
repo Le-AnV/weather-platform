@@ -258,6 +258,10 @@ warehouse/dbt/target/
 warehouse/dbt/dbt_packages/
 warehouse/dbt/logs/
 
+# Local AI agent instructions and rules (never track on GitHub)
+AGENTS.md
+.agents/
+
 # Keep canonical template and location catalog tracked
 !.env.example
 !config/locations.yaml

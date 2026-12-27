@@ -1,0 +1,71 @@
+"""Multi-source HTTP ingestion and immutable Bronze layer writers."""
+
+from weather_platform.ingestion.bronze_writer import (
+    BRONZE_ENVELOPE_SCHEMA_VERSION,
+    DATASET_OPEN_METEO_AIR_QUALITY,
+    DATASET_OPEN_METEO_FORECAST,
+    DATASET_OPEN_METEO_WEATHER,
+    DATASET_VISUAL_CROSSING_WEATHER,
+    BronzeWriteResult,
+    build_bronze_envelope,
+    build_bronze_filename,
+    ingest_open_meteo_air_quality_chunk,
+    ingest_open_meteo_forecast,
+    ingest_open_meteo_weather_chunk,
+    ingest_visual_crossing_chunk,
+    write_bronze_payload,
+)
+from weather_platform.ingestion.http_client import (
+    SENSITIVE_QUERY_KEYS,
+    ResilientHttpClient,
+    is_retryable_exception,
+    is_retryable_status,
+    sanitize_url_for_logging,
+)
+from weather_platform.ingestion.open_meteo import (
+    OPEN_METEO_AIR_QUALITY_HOURLY_VARS,
+    OPEN_METEO_FORECAST_HOURLY_VARS,
+    OPEN_METEO_HISTORICAL_DAILY_VARS,
+    OPEN_METEO_HISTORICAL_HOURLY_VARS,
+    OPEN_METEO_SOURCE,
+    OpenMeteoAPIError,
+    OpenMeteoClient,
+    chunk_date_range,
+)
+from weather_platform.ingestion.visual_crossing import (
+    VISUAL_CROSSING_SOURCE,
+    VisualCrossingClient,
+    VisualCrossingNotConfiguredError,
+)
+
+__all__ = [
+    "BRONZE_ENVELOPE_SCHEMA_VERSION",
+    "BronzeWriteResult",
+    "DATASET_OPEN_METEO_AIR_QUALITY",
+    "DATASET_OPEN_METEO_FORECAST",
+    "DATASET_OPEN_METEO_WEATHER",
+    "DATASET_VISUAL_CROSSING_WEATHER",
+    "OPEN_METEO_AIR_QUALITY_HOURLY_VARS",
+    "OPEN_METEO_FORECAST_HOURLY_VARS",
+    "OPEN_METEO_HISTORICAL_DAILY_VARS",
+    "OPEN_METEO_HISTORICAL_HOURLY_VARS",
+    "OPEN_METEO_SOURCE",
+    "OpenMeteoAPIError",
+    "OpenMeteoClient",
+    "ResilientHttpClient",
+    "SENSITIVE_QUERY_KEYS",
+    "VISUAL_CROSSING_SOURCE",
+    "VisualCrossingClient",
+    "VisualCrossingNotConfiguredError",
+    "build_bronze_envelope",
+    "build_bronze_filename",
+    "chunk_date_range",
+    "ingest_open_meteo_air_quality_chunk",
+    "ingest_open_meteo_forecast",
+    "ingest_open_meteo_weather_chunk",
+    "ingest_visual_crossing_chunk",
+    "is_retryable_exception",
+    "is_retryable_status",
+    "sanitize_url_for_logging",
+    "write_bronze_payload",
+]

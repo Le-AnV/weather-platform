@@ -1,0 +1,448 @@
+version: 2
+
+models:
+  - name: dim_location
+    description: "Current-row location dimension derived from SCD Type 2 snap_locations."
+    columns:
+      - name: location_id
+        data_tests:
+          - not_null
+          - unique
+      - name: location_slug
+        data_tests:
+          - not_null
+          - unique
+      - name: address
+        data_tests:
+          - not_null
+          - unique
+      - name: is_current
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true]
+
+  - name: dim_date
+    description: "Calendar dimension spanning 2023-2028 plus any observed historical dates."
+    columns:
+      - name: date_id
+        data_tests:
+          - not_null
+          - unique
+      - name: full_date
+        data_tests:
+          - not_null
+          - unique
+      - name: month
+        data_tests:
+          - not_null
+          - values_in_range:
+              arguments:
+                min_value: 1
+                max_value: 12
+      - name: season_vn
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["dry", "rainy"]
+
+  - name: dim_time
+    description: "24-hour clock dimension (0..23) compatible with legacy Flask UI."
+    columns:
+      - name: time_id
+        data_tests:
+          - not_null
+          - unique
+          - values_in_range:
+              arguments:
+                min_value: 0
+                max_value: 23
+      - name: time_string
+        data_tests:
+          - not_null
+      - name: part_of_date
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["night", "morning", "afternoon", "evening"]
+
+  - name: fact_weather_daily
+    description: "Daily weather & air quality fact table (Kimball Star Schema, incremental delete+insert)."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: location_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_id
+      - name: date_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_id
+      - name: primary_source
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["open_meteo", "visual_crossing"]
+      - name: conditions
+        data_type: text
+      - name: icon
+        data_type: text
+      - name: description
+        data_type: text
+      - name: weather_code
+        data_type: smallint
+      - name: tempmax
+        data_type: double precision
+      - name: tempmin
+        data_type: double precision
+      - name: temp
+        data_type: double precision
+      - name: feelslikemax
+        data_type: double precision
+      - name: feelslikemin
+        data_type: double precision
+      - name: feelslike
+        data_type: double precision
+      - name: dew
+        data_type: double precision
+      - name: humidity
+        data_type: double precision
+      - name: precip
+        data_type: double precision
+      - name: precipprob
+        data_type: double precision
+      - name: precipcover
+        data_type: double precision
+      - name: rain
+        data_type: double precision
+      - name: snow
+        data_type: double precision
+      - name: snowdepth
+        data_type: double precision
+      - name: windgust
+        data_type: double precision
+      - name: windspeed
+        data_type: double precision
+      - name: winddir
+        data_type: double precision
+      - name: pressure
+        data_type: double precision
+      - name: cloudcover
+        data_type: double precision
+      - name: visibility
+        data_type: double precision
+      - name: solarradiation
+        data_type: double precision
+      - name: solarenergy
+        data_type: double precision
+      - name: uvindex
+        data_type: double precision
+      - name: severerisk
+        data_type: double precision
+      - name: sunrise
+        data_type: time
+      - name: sunset
+        data_type: time
+      - name: moonphase
+        data_type: double precision
+      - name: avg_pm2_5
+        data_type: double precision
+      - name: max_us_aqi
+        data_type: double precision
+      - name: heat_index_max
+        data_type: double precision
+      - name: updated_at
+        data_type: timestamptz
+        data_tests:
+          - not_null
+
+  - name: fact_weather_hourly
+    description: "Hourly weather & air quality fact table (Kimball Star Schema, incremental delete+insert)."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: location_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_id
+      - name: date_id
+        data_type: integer
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_id
+      - name: time_id
+        data_type: smallint
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_time')
+                field: time_id
+      - name: primary_source
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["open_meteo", "visual_crossing"]
+      - name: obs_timestamp_utc
+        data_type: timestamptz
+        data_tests:
+          - not_null
+      - name: conditions
+        data_type: text
+      - name: icon
+        data_type: text
+      - name: weather_code
+        data_type: smallint
+      - name: temp
+        data_type: double precision
+      - name: feelslike
+        data_type: double precision
+      - name: humidity
+        data_type: double precision
+      - name: dew
+        data_type: double precision
+      - name: precip
+        data_type: double precision
+      - name: precipprob
+        data_type: double precision
+      - name: rain
+        data_type: double precision
+      - name: snow
+        data_type: double precision
+      - name: snowdepth
+        data_type: double precision
+      - name: windgust
+        data_type: double precision
+      - name: windspeed
+        data_type: double precision
+      - name: winddir
+        data_type: double precision
+      - name: pressure
+        data_type: double precision
+      - name: visibility
+        data_type: double precision
+      - name: cloudcover
+        data_type: double precision
+      - name: solarradiation
+        data_type: double precision
+      - name: solarenergy
+        data_type: double precision
+      - name: uvindex
+        data_type: double precision
+      - name: severerisk
+        data_type: double precision
+      - name: pm2_5
+        data_type: double precision
+      - name: pm10
+        data_type: double precision
+      - name: us_aqi
+        data_type: double precision
+      - name: european_aqi
+        data_type: double precision
+      - name: heat_index_c
+        data_type: double precision
+      - name: aqi_category
+        data_type: text
+      - name: updated_at
+        data_type: timestamptz
+        data_tests:
+          - not_null
+
+  - name: mart_city_weather_aqi_daily
+    description: "Daily city-level weather & air quality analytical mart with 7-day rolling averages and flags."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: location_slug
+        data_type: text
+        data_tests:
+          - not_null
+      - name: resolved_city
+        data_type: text
+        data_tests:
+          - not_null
+      - name: resolved_country
+        data_type: text
+        data_tests:
+          - not_null
+      - name: region
+        data_type: text
+        data_tests:
+          - not_null
+      - name: climate_zone
+        data_type: text
+        data_tests:
+          - not_null
+      - name: date_id
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: obs_date
+        data_type: date
+        data_tests:
+          - not_null
+      - name: year
+        data_type: smallint
+        data_tests:
+          - not_null
+      - name: month
+        data_type: smallint
+        data_tests:
+          - not_null
+      - name: is_weekend
+        data_type: boolean
+        data_tests:
+          - not_null
+      - name: season_vn
+        data_type: text
+        data_tests:
+          - not_null
+      - name: temp
+        data_type: double precision
+      - name: tempmax
+        data_type: double precision
+      - name: tempmin
+        data_type: double precision
+      - name: humidity
+        data_type: double precision
+      - name: precip
+        data_type: double precision
+      - name: windspeed
+        data_type: double precision
+      - name: windgust
+        data_type: double precision
+      - name: uvindex
+        data_type: double precision
+      - name: avg_pm2_5
+        data_type: double precision
+      - name: max_us_aqi
+        data_type: double precision
+      - name: heat_index_max
+        data_type: double precision
+      - name: rolling_7d_temp_avg
+        data_type: double precision
+      - name: rolling_7d_pm2_5_avg
+        data_type: double precision
+      - name: temp_vs_monthly_avg_c
+        data_type: double precision
+      - name: is_heatwave
+        data_type: boolean
+        data_tests:
+          - not_null
+      - name: is_heavy_rain
+        data_type: boolean
+        data_tests:
+          - not_null
+      - name: aqi_advisory_level
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - "Unknown"
+                  - "Good"
+                  - "Moderate"
+                  - "Unhealthy for Sensitive Groups"
+                  - "Unhealthy"
+                  - "Very Unhealthy"
+                  - "Hazardous"
+      - name: conditions
+        data_type: text
+
+  - name: mart_forecast_accuracy
+    description: "Aggregated weather forecast accuracy metrics (MAE, RMSE, bias) by city, issued date, and lead bucket."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: location_slug
+        data_type: text
+        data_tests:
+          - not_null
+      - name: resolved_city
+        data_type: text
+      - name: region
+        data_type: text
+      - name: climate_zone
+        data_type: text
+      - name: forecast_issued_date
+        data_type: date
+        data_tests:
+          - not_null
+      - name: lead_day_bucket
+        data_type: text
+        data_tests:
+          - not_null
+      - name: sample_hours
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: temp_mae
+        data_type: double precision
+      - name: temp_rmse
+        data_type: double precision
+      - name: temp_bias
+        data_type: double precision
+      - name: humidity_mae
+        data_type: double precision
+      - name: precip_mae
+        data_type: double precision
+
+  - name: mart_extreme_weather_events
+    description: "Daily extreme heat, heavy rainfall, high wind, and hazardous air quality alert events."
+    columns:
+      - name: location_slug
+        data_tests:
+          - not_null
+      - name: obs_date
+        data_tests:
+          - not_null
+      - name: event_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - "extreme_heat"
+                  - "heavy_rainfall"
+                  - "high_wind"
+                  - "hazardous_air_quality"
+      - name: severity
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["moderate", "high", "severe"]
+      - name: metric_value
+        data_tests:
+          - not_null
+      - name: threshold_value
+        data_tests:
+          - not_null

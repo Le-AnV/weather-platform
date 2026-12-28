@@ -1,0 +1,91 @@
+contract:
+  id: weather-platform.gold.mart_forecast_accuracy
+  version: "1.0.0"
+  layer: gold
+  dataset: mart_forecast_accuracy
+  owner: analytics-engineering
+  status: active
+  description: >
+    Forecast verification analytical mart reporting MAE, RMSE, and bias across
+    25 locations, forecast issued dates, and lead-day buckets.
+
+storage:
+  bucket: weather_dwh
+  format: postgres_table
+  path_template: "weather_dwh.marts.mart_forecast_accuracy"
+  warehouse_target: "marts.mart_forecast_accuracy"
+
+primary_key:
+  - location_slug
+  - forecast_issued_date
+  - lead_day_bucket
+
+schema:
+  - name: location_slug
+    type: string
+    nullable: false
+  - name: resolved_city
+    type: string
+    nullable: true
+  - name: region
+    type: string
+    nullable: true
+  - name: climate_zone
+    type: string
+    nullable: true
+  - name: forecast_issued_date
+    type: date
+    nullable: false
+  - name: lead_day_bucket
+    type: string
+    nullable: false
+  - name: sample_hours
+    type: int32
+    nullable: false
+  - name: temp_mae
+    type: float64
+    nullable: true
+    unit: "celsius"
+  - name: temp_rmse
+    type: float64
+    nullable: true
+    unit: "celsius"
+  - name: temp_bias
+    type: float64
+    nullable: true
+    unit: "celsius"
+  - name: humidity_mae
+    type: float64
+    nullable: true
+    unit: "percent"
+  - name: precip_mae
+    type: float64
+    nullable: true
+    unit: "mm"
+
+quality_rules:
+  - name: non_negative_errors
+    expression: "temp_mae >= 0 AND temp_rmse >= 0 AND temp_rmse >= temp_mae - 1e-6"
+    severity: fail_pipeline
+
+sla:
+  freshness_hours: 26
+  min_completeness_ratio: 0.95
+  max_quarantine_ratio: 0.0
+
+quarantine:
+  bucket: quarantine
+  path_template: "source=dbt/location=all/dt={YYYY-MM-DD}/run_id={run_id}.json.gz"
+  include_violation_reason: true
+  audit_table: "meta.pipeline_runs"
+  action: fail_pipeline
+
+evolution_policy:
+  non_breaking:
+    - "Adding a new nullable column"
+  breaking:
+    - "Removing or renaming an existing column"
+    - "Changing column data type or primary_key grain"
+  breaking_change_process: >
+    Bump MAJOR version, enforce via dbt contract in _marts_models.yml, and
+    coordinate breaking updates with BI and API consumers via Pull Request.

@@ -1,0 +1,181 @@
+contract:
+  id: weather-platform.gold.fact_weather_hourly
+  version: "1.0.0"
+  layer: gold
+  dataset: fact_weather_hourly
+  owner: analytics-engineering
+  status: active
+  description: >
+    Kimball Star Schema hourly weather and air quality fact table served from
+    PostgreSQL marts.fact_weather_hourly to BI dashboards and Weather API.
+
+storage:
+  bucket: weather_dwh
+  format: postgres_table
+  path_template: "weather_dwh.marts.fact_weather_hourly"
+  warehouse_target: "marts.fact_weather_hourly"
+
+primary_key:
+  - location_id
+  - date_id
+  - time_id
+
+schema:
+  - name: location_id
+    type: int32
+    nullable: false
+  - name: date_id
+    type: int32
+    nullable: false
+  - name: time_id
+    type: int16
+    nullable: false
+    bounds: { min: 0, max: 23 }
+  - name: primary_source
+    type: string
+    nullable: false
+    allowed_values: ["open_meteo", "visual_crossing"]
+  - name: obs_timestamp_utc
+    type: timestamptz
+    nullable: false
+    timezone: UTC
+  - name: conditions
+    type: string
+    nullable: true
+  - name: icon
+    type: string
+    nullable: true
+  - name: weather_code
+    type: int16
+    nullable: true
+    bounds: { min: 0, max: 99 }
+  - name: temp
+    type: float64
+    nullable: true
+    unit: "celsius"
+  - name: feelslike
+    type: float64
+    nullable: true
+    unit: "celsius"
+  - name: humidity
+    type: float64
+    nullable: true
+    unit: "percent"
+  - name: dew
+    type: float64
+    nullable: true
+    unit: "celsius"
+  - name: precip
+    type: float64
+    nullable: true
+    unit: "mm"
+  - name: precipprob
+    type: float64
+    nullable: true
+    unit: "percent"
+  - name: rain
+    type: float64
+    nullable: true
+    unit: "mm"
+  - name: snow
+    type: float64
+    nullable: true
+    unit: "cm"
+  - name: snowdepth
+    type: float64
+    nullable: true
+    unit: "cm"
+  - name: windgust
+    type: float64
+    nullable: true
+    unit: "km/h"
+  - name: windspeed
+    type: float64
+    nullable: true
+    unit: "km/h"
+  - name: winddir
+    type: float64
+    nullable: true
+    unit: "degrees"
+  - name: pressure
+    type: float64
+    nullable: true
+    unit: "hPa"
+  - name: visibility
+    type: float64
+    nullable: true
+    unit: "km"
+  - name: cloudcover
+    type: float64
+    nullable: true
+    unit: "percent"
+  - name: solarradiation
+    type: float64
+    nullable: true
+    unit: "W/m2"
+  - name: solarenergy
+    type: float64
+    nullable: true
+    unit: "MJ/m2"
+  - name: uvindex
+    type: float64
+    nullable: true
+    unit: "index"
+  - name: severerisk
+    type: float64
+    nullable: true
+    unit: "index"
+  - name: pm2_5
+    type: float64
+    nullable: true
+    unit: "ug/m3"
+  - name: pm10
+    type: float64
+    nullable: true
+    unit: "ug/m3"
+  - name: us_aqi
+    type: float64
+    nullable: true
+    unit: "index"
+  - name: european_aqi
+    type: float64
+    nullable: true
+    unit: "index"
+  - name: heat_index_c
+    type: float64
+    nullable: true
+    unit: "celsius"
+  - name: aqi_category
+    type: string
+    nullable: true
+  - name: updated_at
+    type: timestamptz
+    nullable: false
+    timezone: UTC
+
+quality_rules:
+  - name: unique_grain
+    expression: "unique(location_id, date_id, time_id)"
+    severity: fail_pipeline
+
+sla:
+  freshness_hours: 26
+  min_completeness_ratio: 0.98
+  max_quarantine_ratio: 0.0
+
+quarantine:
+  bucket: quarantine
+  path_template: "source=dbt/location=all/dt={YYYY-MM-DD}/run_id={run_id}.json.gz"
+  include_violation_reason: true
+  audit_table: "meta.pipeline_runs"
+  action: fail_pipeline
+
+evolution_policy:
+  non_breaking:
+    - "Adding a new nullable column"
+  breaking:
+    - "Removing or renaming an existing column"
+    - "Changing column data type or primary_key grain"
+  breaking_change_process: >
+    Bump MAJOR version, enforce via dbt contract in _marts_models.yml, and
+    coordinate breaking updates with BI and API consumers via Pull Request.

@@ -36,7 +36,7 @@ Toàn bộ nền tảng được thiết kế theo nguyên lý **Cloud-Agnostic 
 |---|---|---|
 | **MinIO** (S3-compatible, cổng `9000`) | **Amazon S3** | Chỉ cần bỏ trống `S3_ENDPOINT_URL` trong `.env`; `ObjectStorageClient` (`boto3`) tự động trỏ về AWS S3 cùng vùng `S3_REGION`. |
 | **PostgreSQL 16** (Docker container, cổng `5432`) | **Amazon RDS for PostgreSQL** / Aurora | Thay đổi biến môi trường `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD`. |
-| **Apache Airflow 2.10.5** (`LocalExecutor`) | **Amazon MWAA** / Airflow trên EKS | Giữ nguyên cấu trúc thư mục `orchestration/airflow/dags/` và package `weather_platform`. |
+| **Apache Airflow 3.0.6** (`LocalExecutor`, `api-server`, `dag-processor`) | **Amazon MWAA** / Airflow trên EKS | Giữ nguyên cấu trúc thư mục `orchestration/airflow/dags/` và package `weather_platform`. |
 | **Docker Compose** | **ECS / EKS / Terraform** | Các Dockerfile cho Airflow và API đã tách chuẩn hóa trong `infra/docker/`. |
 
 ---
@@ -181,7 +181,7 @@ flowchart LR
     end
 
     subgraph Orchestration["Orchestration & Core Package"]
-        AF["Apache Airflow 2.10.5\n(LocalExecutor + Cosmos)"]
+        AF["Apache Airflow 3.0.6\n(LocalExecutor + Cosmos)"]
         PKG["weather_platform\n(httpx, tenacity, Polars, Pydantic)"]
         AF --> PKG
     end
@@ -245,7 +245,7 @@ flowchart TD
 | **ADR-01** | Chọn **Polars + DuckDB** thay vì **Apache Spark** | Với quy mô ~1M–5M dòng (~40–80 MB Parquet), Polars (Rust-backed, đa luồng) và DuckDB xử lý nhanh hơn Spark hàng chục lần do không có JVM startup overhead và chi phí shuffle mạng, đồng thời tiêu tốn rất ít RAM trên máy local. | Khi khối lượng vượt ngưỡng hàng trăm GB – TB hoặc cần xử lý phân tán đa node trên cluster, có thể thay thế compute engine bằng Spark/Trino đọc chung tầng `silver/` Parquet. |
 | **ADR-02** | Chọn **`uv`** thay vì `pip` / `.venv` thủ công / Poetry | `uv` giải quyết phụ thuộc cực nhanh, tạo `uv.lock` deterministic, quản lý đồng bộ phiên bản Python (`3.12`) và cài đặt gọn trong Docker (`COPY --from=ghcr.io/astral-sh/uv:latest`). | Đội ngũ cần cài `uv` trên máy dev và CI (đã chuẩn hóa trong `Makefile`). |
 | **ADR-03** | Chọn **MinIO (S3-compatible)** thay vì lưu file cục bộ hay phụ thuộc cứng AWS S3 | Cho phép phát triển và kiểm thử trọn vẹn kiến trúc Object Storage & phân vùng S3 ngay trên máy local với chi phí `0 USD`, đồng thời đảm bảo tính portable 1-1 lên AWS S3 qua `boto3` + `S3_ENDPOINT_URL`. | Cần vận hành thêm container MinIO + `minio-init` trong Docker Compose (nhẹ, <150 MB RAM). |
-| **ADR-04** | Chọn **Airflow 2.10.5 (`LocalExecutor`) + `astronomer-cosmos`** | `LocalExecutor` chạy song song đa tiến trình trực tiếp trên Postgres mà không cần thêm Redis/RabbitMQ broker (CeleryExecutor). `astronomer-cosmos` tự động phân giải từng dbt model và dbt test thành Airflow task riêng biệt, cho phép retry cục bộ và theo dõi lineage trực quan thay vì một `BashOperator("dbt run")` hộp đen. | Khi mở rộng lên nhiều worker node độc lập trong production, nâng cấp sang `CeleryExecutor` hoặc `KubernetesExecutor` mà không đổi mã DAG. |
+| **ADR-04** | Chọn **Airflow 3.0.6 (`LocalExecutor`) + `astronomer-cosmos`** | `LocalExecutor` chạy song song đa tiến trình trực tiếp trên Postgres mà không cần thêm Redis/RabbitMQ broker (CeleryExecutor). Kiến trúc Airflow 3 tách riêng `api-server` và `dag-processor` cùng **Assets** (`airflow.sdk.Asset`). `astronomer-cosmos` tự động phân giải từng dbt model và dbt test thành Airflow task riêng biệt, cho phép retry cục bộ và theo dõi lineage trực quan thay vì một `BashOperator("dbt run")` hộp đen. | Khi mở rộng lên nhiều worker node độc lập trong production, nâng cấp sang `CeleryExecutor` hoặc `KubernetesExecutor` mà không đổi mã DAG. |
 
 ---
 
@@ -258,7 +258,7 @@ flowchart TD
 | **Lakehouse Storage** | **MinIO** (`RELEASE.2025-09-07T16-13-09Z`), `boto3`, **Apache Parquet (Snappy)** | Đã triển khai (GĐ 1) | Object Storage chuẩn S3 (`bronze`, `silver`, `quarantine`) tương thích AWS S3 |
 | **Data Processing & Ad-hoc Query** | **Polars** (`>=1.0`), **DuckDB** (GĐ 2) | Polars đã cài (GĐ 1); DuckDB ở GĐ 2 | Xử lý DataFrame tốc độ cao, ghi/đọc Parquet phân vùng Hive, truy vấn SQL trực tiếp trên Lakehouse |
 | **Data Quality & Contracts** | YAML Data Contracts (`contracts/`), **Pandera** (GĐ 2), **dbt tests** (GĐ 3), **Elementary** (GĐ 5) | Scaffolding GĐ 1; tự động hóa GĐ 2–5 | Ép kiểu, kiểm tra miền giá trị vật lý, freshness/completeness và định tuyến `quarantine` |
-| **Orchestration** | **Apache Airflow `2.10.5`** (`LocalExecutor`), **astronomer-cosmos** (GĐ 3) | Airflow đã triển khai (GĐ 1); Cosmos ở GĐ 3 | Lập lịch DAGs, Dynamic Task Mapping, Datasets, điều phối từng model dbt |
+| **Orchestration** | **Apache Airflow `3.0.6`** (`LocalExecutor`, `api-server`, `dag-processor`), **astronomer-cosmos** (`>=1.11`) | Đã triển khai (GĐ 3) | Lập lịch DAGs, Dynamic Task Mapping, Assets (`airflow.sdk.Asset`), điều phối từng model dbt |
 | **Warehouse & Analytics Engineering** | **PostgreSQL 16** (`postgres:16-alpine`), `SQLAlchemy`, `psycopg2-binary`, **`dbt-core` + `dbt-postgres`** (GĐ 3) | Postgres 16 + 5 schemas đã triển khai (GĐ 1); dbt ở GĐ 3 | Kho dữ liệu phân tích, mô hình hóa Kimball Star Schema, SCD Type 2, Data Marts |
 | **BI & Serving** | **Metabase** / **Apache Superset** (GĐ 4), **Flask 3 + Gunicorn** (hiện có `--profile api`), nâng cấp **FastAPI** (GĐ 4) | Flask API sẵn sàng qua profile `api`; BI & FastAPI ở GĐ 4 | Trực quan hóa dashboard điều hành & cung cấp REST API phục vụ ứng dụng |
 | **Dev Tooling, Testing & CI/CD** | `uv`, `Makefile`, `ruff`, `pytest`, `pytest-cov`, `moto[s3]`, **SQLFluff** & **GitHub Actions** (GĐ 5) | `uv`/`ruff`/`pytest`/`moto` đã triển khai (GĐ 1); CI ở GĐ 5 | Quản lý dependency reproducible, lint/format tự động, unit/integration test và CI pipeline |
@@ -328,7 +328,7 @@ flowchart TD
   - `feat/airflow-minio-postgres-foundation` *(đã merge qua PR #1)*
   - `docs/architecture-and-git-conventions`
 
-### Giai đoạn 2 — Data Contracts, Multi-Source Ingestion, Medallion Lakehouse & Backfill 2 năm *(Đã triển khai — nhánh `feat/medallion-ingestion-lakehouse-backfill`)*
+### Giai đoạn 2 — Data Contracts, Multi-Source Ingestion, Medallion Lakehouse & Backfill 2 năm *(Đã hoàn thành — PR #4)*
 
 > Tài liệu chi tiết (tiếng Anh): **[docs/milestones/02-ingestion-lakehouse-backfill.md](./milestones/02-ingestion-lakehouse-backfill.md)**
 
@@ -346,7 +346,9 @@ flowchart TD
   - `feat/raw-postgres-idempotent-loader`
   - `feat/two-year-historical-backfill`
 
-### Giai đoạn 3 — Điều phối Airflow & Analytics Engineering (`dbt-core` + `astronomer-cosmos`)
+### Giai đoạn 3 — Điều phối Airflow & Analytics Engineering (`dbt-core` + `astronomer-cosmos`) *(Đã triển khai — nhánh `feat/dbt-star-schema-airflow-cosmos`)*
+
+> Tài liệu chi tiết (tiếng Anh): **[docs/milestones/03-orchestration-and-dbt-marts.md](./milestones/03-orchestration-and-dbt-marts.md)**
 
 - **Mục tiêu**: Tự động hóa hoàn toàn chuỗi pipeline hằng ngày bằng các tính năng hiện đại của Airflow và chuyển toàn bộ logic mô hình hóa phân tích sang `dbt-core`.
 - **Hạng mục công việc cụ thể**:

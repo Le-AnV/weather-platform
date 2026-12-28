@@ -30,6 +30,10 @@ api = [
     "flask>=3.0",
     "gunicorn>=22.0",
 ]
+dbt = [
+    "dbt-core>=1.9,<2.0",
+    "dbt-postgres>=1.9,<2.0",
+]
 
 [dependency-groups]
 dev = [

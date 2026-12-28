@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: int_weather_aqi_hourly
+    description: >
+      Canonical hourly weather observations joined with air quality metrics,
+      prioritizing Open-Meteo over Visual Crossing and deriving Rothfusz heat index
+      and US EPA AQI categories.
+    columns:
+      - name: location_slug
+        data_tests:
+          - not_null
+      - name: obs_timestamp_utc
+        data_tests:
+          - not_null
+      - name: primary_source
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["open_meteo", "visual_crossing"]
+      - name: aqi_category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - "Good"
+                  - "Moderate"
+                  - "Unhealthy for Sensitive Groups"
+                  - "Unhealthy"
+                  - "Very Unhealthy"
+                  - "Hazardous"
+
+  - name: int_forecast_accuracy
+    description: "Matched hourly forecast snapshots vs actual weather observations with error metrics."
+    columns:
+      - name: location_slug
+        data_tests:
+          - not_null
+      - name: forecast_issued_date
+        data_tests:
+          - not_null
+      - name: target_timestamp_utc
+        data_tests:
+          - not_null
+      - name: lead_day_bucket
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - "day_1"
+                  - "day_2"
+                  - "day_3"
+                  - "day_4"
+                  - "day_5"
+                  - "day_6"
+                  - "day_7"
+                  - "day_8_plus"
+                  - "unknown"

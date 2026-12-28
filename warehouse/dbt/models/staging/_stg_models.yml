@@ -1,0 +1,167 @@
+version: 2
+
+models:
+  - name: stg_locations
+    description: "Cleaned and standardized canonical catalog of 25 Vietnam and ASEAN locations."
+    columns:
+      - name: location_slug
+        description: "Unique kebab-case location identifier."
+        data_tests:
+          - not_null
+          - unique
+      - name: country_code
+        data_tests:
+          - not_null
+      - name: timezone
+        data_tests:
+          - not_null
+      - name: latitude
+        data_tests:
+          - not_null
+          - values_in_range:
+              arguments:
+                min_value: -90
+                max_value: 90
+      - name: longitude
+        data_tests:
+          - not_null
+          - values_in_range:
+              arguments:
+                min_value: -180
+                max_value: 180
+
+  - name: stg_weather_daily
+    description: "Deduplicated daily weather observations staged from raw.weather_daily."
+    columns:
+      - name: source
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["open_meteo", "visual_crossing"]
+      - name: location_slug
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_locations')
+                field: location_slug
+      - name: obs_date
+        data_tests:
+          - not_null
+      - name: date_id
+        data_tests:
+          - not_null
+      - name: temp
+        data_tests:
+          - values_in_range:
+              arguments:
+                min_value: -20
+                max_value: 55
+      - name: humidity
+        data_tests:
+          - values_in_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+
+  - name: stg_weather_hourly
+    description: "Deduplicated hourly weather observations staged from raw.weather_hourly."
+    columns:
+      - name: source
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["open_meteo", "visual_crossing"]
+      - name: location_slug
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_locations')
+                field: location_slug
+      - name: obs_timestamp_utc
+        data_tests:
+          - not_null
+      - name: obs_hour
+        data_tests:
+          - not_null
+          - values_in_range:
+              arguments:
+                min_value: 0
+                max_value: 23
+      - name: temp
+        data_tests:
+          - values_in_range:
+              arguments:
+                min_value: -20
+                max_value: 55
+
+  - name: stg_air_quality_hourly
+    description: "Deduplicated hourly air quality observations with local obs_hour fallback."
+    columns:
+      - name: source
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["open_meteo", "visual_crossing"]
+      - name: location_slug
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_locations')
+                field: location_slug
+      - name: obs_timestamp_utc
+        data_tests:
+          - not_null
+      - name: obs_hour
+        data_tests:
+          - not_null
+          - values_in_range:
+              arguments:
+                min_value: 0
+                max_value: 23
+      - name: pm2_5
+        data_tests:
+          - values_in_range:
+              arguments:
+                min_value: 0
+                max_value: 1500
+      - name: us_aqi
+        data_tests:
+          - values_in_range:
+              arguments:
+                min_value: 0
+                max_value: 500
+
+  - name: stg_weather_forecast_hourly
+    description: "Deduplicated 7-day hourly forecast snapshots staged from raw.weather_forecast_hourly."
+    columns:
+      - name: source
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["open_meteo", "visual_crossing"]
+      - name: location_slug
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_locations')
+                field: location_slug
+      - name: forecast_issued_date
+        data_tests:
+          - not_null
+      - name: target_timestamp_utc
+        data_tests:
+          - not_null
+      - name: lead_hours
+        data_tests:
+          - values_in_range:
+              arguments:
+                min_value: 0
+                max_value: 240

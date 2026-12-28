@@ -1,0 +1,136 @@
+contract:
+  id: weather-platform.gold.mart_city_weather_aqi_daily
+  version: "1.0.0"
+  layer: gold
+  dataset: mart_city_weather_aqi_daily
+  owner: analytics-engineering
+  status: active
+  description: >
+    Daily city-level weather and air quality analytical mart enriched with
+    7-day rolling averages, monthly temperature anomaly, and advisory flags.
+
+storage:
+  bucket: weather_dwh
+  format: postgres_table
+  path_template: "weather_dwh.marts.mart_city_weather_aqi_daily"
+  warehouse_target: "marts.mart_city_weather_aqi_daily"
+
+primary_key:
+  - location_slug
+  - obs_date
+
+schema:
+  - name: location_slug
+    type: string
+    nullable: false
+  - name: resolved_city
+    type: string
+    nullable: false
+  - name: resolved_country
+    type: string
+    nullable: false
+  - name: region
+    type: string
+    nullable: false
+  - name: climate_zone
+    type: string
+    nullable: false
+  - name: date_id
+    type: int32
+    nullable: false
+  - name: obs_date
+    type: date
+    nullable: false
+  - name: year
+    type: int16
+    nullable: false
+  - name: month
+    type: int16
+    nullable: false
+  - name: is_weekend
+    type: bool
+    nullable: false
+  - name: season_vn
+    type: string
+    nullable: false
+  - name: temp
+    type: float64
+    nullable: true
+  - name: tempmax
+    type: float64
+    nullable: true
+  - name: tempmin
+    type: float64
+    nullable: true
+  - name: humidity
+    type: float64
+    nullable: true
+  - name: precip
+    type: float64
+    nullable: true
+  - name: windspeed
+    type: float64
+    nullable: true
+  - name: windgust
+    type: float64
+    nullable: true
+  - name: uvindex
+    type: float64
+    nullable: true
+  - name: avg_pm2_5
+    type: float64
+    nullable: true
+  - name: max_us_aqi
+    type: float64
+    nullable: true
+  - name: heat_index_max
+    type: float64
+    nullable: true
+  - name: rolling_7d_temp_avg
+    type: float64
+    nullable: true
+  - name: rolling_7d_pm2_5_avg
+    type: float64
+    nullable: true
+  - name: temp_vs_monthly_avg_c
+    type: float64
+    nullable: true
+  - name: is_heatwave
+    type: bool
+    nullable: false
+  - name: is_heavy_rain
+    type: bool
+    nullable: false
+  - name: aqi_advisory_level
+    type: string
+    nullable: false
+  - name: conditions
+    type: string
+    nullable: true
+
+quality_rules:
+  - name: unique_city_date
+    expression: "unique(location_slug, obs_date)"
+    severity: fail_pipeline
+
+sla:
+  freshness_hours: 26
+  min_completeness_ratio: 0.99
+  max_quarantine_ratio: 0.0
+
+quarantine:
+  bucket: quarantine
+  path_template: "source=dbt/location=all/dt={YYYY-MM-DD}/run_id={run_id}.json.gz"
+  include_violation_reason: true
+  audit_table: "meta.pipeline_runs"
+  action: fail_pipeline
+
+evolution_policy:
+  non_breaking:
+    - "Adding a new nullable column"
+  breaking:
+    - "Removing or renaming an existing column"
+    - "Changing column data type or primary_key grain"
+  breaking_change_process: >
+    Bump MAJOR version, enforce via dbt contract in _marts_models.yml, and
+    coordinate breaking updates with BI and API consumers via Pull Request.

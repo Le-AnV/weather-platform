@@ -1,6 +1,6 @@
-"""Analytics Engineering DAG powered by Airflow Datasets and astronomer-cosmos.
+"""Analytics Engineering DAG powered by Airflow 3 Assets and astronomer-cosmos.
 
-Triggers automatically once all three raw datasets are updated by
+Triggers automatically once all three raw Assets are updated by
 ``weather_daily_ingestion``. Each dbt model, snapshot, and test is rendered as an
 individual Airflow task inside ``DbtTaskGroup`` using the isolated dbt virtualenv.
 """
@@ -12,8 +12,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from airflow.datasets import Dataset
-from airflow.decorators import dag, task
+from airflow.sdk import Asset, dag, task
 from cosmos import (
     DbtTaskGroup,
     ExecutionConfig,
@@ -31,10 +30,10 @@ from weather_platform.orchestration import (
     notify_task_failure,
 )
 
-RAW_WEATHER_DATASET = Dataset(RAW_WEATHER_DATASET_URI)
-RAW_AIR_QUALITY_DATASET = Dataset(RAW_AIR_QUALITY_DATASET_URI)
-RAW_FORECAST_DATASET = Dataset(RAW_FORECAST_DATASET_URI)
-MARTS_READY_DATASET = Dataset(MARTS_READY_DATASET_URI)
+RAW_WEATHER_ASSET = Asset(RAW_WEATHER_DATASET_URI)
+RAW_AIR_QUALITY_ASSET = Asset(RAW_AIR_QUALITY_DATASET_URI)
+RAW_FORECAST_ASSET = Asset(RAW_FORECAST_DATASET_URI)
+MARTS_READY_ASSET = Asset(MARTS_READY_DATASET_URI)
 
 DBT_PROJECT_DIR = Path(os.environ.get("DBT_PROJECT_DIR", "/opt/airflow/dbt"))
 DBT_PROFILES_FILE = Path(os.environ.get("DBT_PROFILES_DIR", "/opt/airflow/dbt")) / "profiles.yml"
@@ -56,9 +55,9 @@ DEFAULT_ARGS = {
         "Kimball Star Schema, and analytical Data Marts via astronomer-cosmos."
     ),
     schedule=[
-        RAW_WEATHER_DATASET,
-        RAW_AIR_QUALITY_DATASET,
-        RAW_FORECAST_DATASET,
+        RAW_WEATHER_ASSET,
+        RAW_AIR_QUALITY_ASSET,
+        RAW_FORECAST_ASSET,
     ],
     start_date=datetime(2026, 1, 1, tzinfo=UTC),
     catchup=False,
@@ -80,11 +79,11 @@ def weather_dbt_transform() -> None:
         default_args=DEFAULT_ARGS,
     )
 
-    @task(outlets=[MARTS_READY_DATASET])
+    @task(outlets=[MARTS_READY_ASSET])
     def publish_marts_ready() -> dict[str, Any]:
         return {
             "status": "ready",
-            "dataset": MARTS_READY_DATASET_URI,
+            "asset": MARTS_READY_DATASET_URI,
             "completed_at_utc": datetime.now(UTC).isoformat(),
         }
 

@@ -12,10 +12,10 @@ import httpx
 from weather_platform.locations import LocationCatalog, load_locations
 from weather_platform.logging import get_logger
 
-RAW_WEATHER_DATASET_URI = "postgres://weather_dwh/raw/weather_daily"
-RAW_AIR_QUALITY_DATASET_URI = "postgres://weather_dwh/raw/air_quality_hourly"
-RAW_FORECAST_DATASET_URI = "postgres://weather_dwh/raw/weather_forecast_hourly"
-MARTS_READY_DATASET_URI = "postgres://weather_dwh/marts/ready"
+RAW_WEATHER_DATASET_URI = "postgres://postgres:5432/weather_dwh/raw/weather_daily"
+RAW_AIR_QUALITY_DATASET_URI = "postgres://postgres:5432/weather_dwh/raw/air_quality_hourly"
+RAW_FORECAST_DATASET_URI = "postgres://postgres:5432/weather_dwh/raw/weather_forecast_hourly"
+MARTS_READY_DATASET_URI = "postgres://postgres:5432/weather_dwh/marts/ready"
 
 logger = get_logger("weather_platform.orchestration")
 

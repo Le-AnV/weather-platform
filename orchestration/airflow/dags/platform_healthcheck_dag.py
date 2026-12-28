@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from airflow.decorators import dag, task
+from airflow.sdk import dag, task
 
 EXPECTED_TOTAL_LOCATIONS = 25
 EXPECTED_VN_LOCATIONS = 20

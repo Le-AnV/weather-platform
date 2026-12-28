@@ -126,27 +126,31 @@ class TestAirflowDagDefinitions:
         for dag_file in dag_files:
             py_compile.compile(str(dag_file), doraise=True)
 
-    def test_daily_ingestion_dag_uses_dynamic_task_mapping_and_datasets(self) -> None:
+    def test_daily_ingestion_dag_uses_dynamic_task_mapping_and_assets(self) -> None:
         source = (DAGS_DIR / "weather_daily_ingestion_dag.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
         assert tree is not None
+        assert "from airflow.sdk import" in source
+        assert "Asset(" in source
         assert 'dag_id="weather_daily_ingestion"' in source
         assert ".expand(" in source
         assert "outlets=[" in source
-        assert "RAW_WEATHER_DATASET" in source
-        assert "RAW_AIR_QUALITY_DATASET" in source
-        assert "RAW_FORECAST_DATASET" in source
+        assert "RAW_WEATHER_ASSET" in source
+        assert "RAW_AIR_QUALITY_ASSET" in source
+        assert "RAW_FORECAST_ASSET" in source
         assert "notify_task_failure" in source
 
-    def test_dbt_transform_dag_uses_cosmos_and_dataset_schedule(self) -> None:
+    def test_dbt_transform_dag_uses_cosmos_and_asset_schedule(self) -> None:
         source = (DAGS_DIR / "weather_dbt_transform_dag.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
         assert tree is not None
+        assert "from airflow.sdk import" in source
+        assert "Asset(" in source
         assert 'dag_id="weather_dbt_transform"' in source
         assert "DbtTaskGroup" in source
         assert "TestBehavior.AFTER_EACH" in source
         assert "schedule=[" in source
-        assert "MARTS_READY_DATASET" in source
+        assert "MARTS_READY_ASSET" in source
         assert "notify_task_failure" in source
         assert RAW_WEATHER_DATASET_URI.startswith("postgres://")
         assert RAW_AIR_QUALITY_DATASET_URI.startswith("postgres://")

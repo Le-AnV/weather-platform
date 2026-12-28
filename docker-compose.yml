@@ -2,16 +2,22 @@ x-airflow-common: &airflow-common
   build:
     context: .
     dockerfile: infra/docker/airflow/Dockerfile
-  image: weather-platform-airflow:2.10.5
+  image: weather-platform-airflow:3.0.6
   user: "${AIRFLOW_UID:-50000}:0"
   environment: &airflow-common-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-weather_admin}:${POSTGRES_PASSWORD:-weather_secret}@postgres:5432/${AIRFLOW_DB_NAME:-airflow}
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-    AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session
-    AIRFLOW__WEBSERVER__SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}
+    # Airflow 3 decoupled FastAPI auth & Execution API contract
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: ${AIRFLOW_ADMIN_USER:-admin}:admin
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/logs/simple_auth_manager_passwords.json
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__API__SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-dev-jwt-secret-change-in-production}
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    AIRFLOW__COSMOS__USE_DATASET_AIRFLOW3_URI_STANDARD: "true"
     # Platform database contract
     POSTGRES_HOST: postgres
     POSTGRES_PORT: "5432"
@@ -34,10 +40,12 @@ x-airflow-common: &airflow-common
     OPEN_METEO_AIR_QUALITY_URL: ${OPEN_METEO_AIR_QUALITY_URL:-https://air-quality-api.open-meteo.com/v1/air-quality}
     VISUALCROSSING_API_KEY: ${VISUALCROSSING_API_KEY:-}
     VISUALCROSSING_BASE_URL: ${VISUALCROSSING_BASE_URL:-https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline}
-    # dbt & Cosmos execution contract
+    # dbt & Cosmos execution contract (write target/logs to /tmp to avoid host UID mismatch)
     DBT_EXECUTABLE_PATH: ${DBT_EXECUTABLE_PATH:-/opt/airflow/dbt_venv/bin/dbt}
     DBT_PROJECT_DIR: /opt/airflow/dbt
     DBT_PROFILES_DIR: /opt/airflow/dbt
+    DBT_TARGET_PATH: /tmp/dbt_target
+    DBT_LOG_PATH: /tmp/dbt_logs
     ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
     PYTHONPATH: /opt/airflow/src
@@ -47,7 +55,7 @@ x-airflow-common: &airflow-common
     - ./config:/opt/airflow/config:ro
     - ./contracts:/opt/airflow/contracts:ro
     - ./src:/opt/airflow/src:ro
-    - ./logs:/opt/airflow/logs
+    - airflow_logs:/opt/airflow/logs
   depends_on: &airflow-common-depends-on
     postgres:
       condition: service_healthy
@@ -136,22 +144,21 @@ services:
       - |
         set -euo pipefail
         airflow db migrate
-        airflow users create \
-          --username "$${AIRFLOW_ADMIN_USER}" \
-          --password "$${AIRFLOW_ADMIN_PASSWORD}" \
-          --firstname "Admin" \
-          --lastname "User" \
-          --role "Admin" \
-          --email "admin@weather-platform.local" || true
+        python3 -c '
+        import json, os, pathlib
+        path = pathlib.Path(os.environ["AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({os.environ["AIRFLOW_ADMIN_USER"]: os.environ["AIRFLOW_ADMIN_PASSWORD"]}))
+        '
     restart: "no"
 
-  airflow-webserver:
+  airflow-apiserver:
     <<: *airflow-common
-    command: webserver
+    command: api-server
     ports:
       - "${AIRFLOW_WEBSERVER_PORT:-8080}:8080"
     healthcheck:
-      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -175,6 +182,17 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+      airflow-apiserver:
+        condition: service_healthy
+    restart: unless-stopped
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
     depends_on:
       <<: *airflow-common-depends-on
       airflow-init:
@@ -211,3 +229,4 @@ services:
 volumes:
   postgres_data:
   minio_data:
+  airflow_logs:

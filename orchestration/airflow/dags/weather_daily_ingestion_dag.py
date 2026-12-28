@@ -1,11 +1,11 @@
-"""Daily multi-source weather & air quality ingestion DAG using Dynamic Task Mapping.
+"""Daily multi-source weather & air quality ingestion DAG using Airflow 3 Task SDK.
 
 Flow:
 1. Upsert the canonical 25-location catalog and split slugs into deterministic batches.
 2. Fan out ingestion across batches via ``.expand()`` (Bronze -> Pandera Silver/Quarantine
    -> PostgreSQL ``raw.*`` -> ``meta.pipeline_runs``).
-3. Publish Airflow Datasets once all batches succeed so the downstream dbt DAG triggers
-   automatically via Data-Aware Scheduling.
+3. Publish Airflow Assets once all batches succeed so the downstream dbt DAG triggers
+   automatically via Asset-Aware Scheduling.
 """
 
 from __future__ import annotations
@@ -13,8 +13,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from airflow.datasets import Dataset
-from airflow.decorators import dag, task
+from airflow.sdk import Asset, dag, task
 
 from weather_platform.orchestration import (
     RAW_AIR_QUALITY_DATASET_URI,
@@ -23,9 +22,9 @@ from weather_platform.orchestration import (
     notify_task_failure,
 )
 
-RAW_WEATHER_DATASET = Dataset(RAW_WEATHER_DATASET_URI)
-RAW_AIR_QUALITY_DATASET = Dataset(RAW_AIR_QUALITY_DATASET_URI)
-RAW_FORECAST_DATASET = Dataset(RAW_FORECAST_DATASET_URI)
+RAW_WEATHER_ASSET = Asset(RAW_WEATHER_DATASET_URI)
+RAW_AIR_QUALITY_ASSET = Asset(RAW_AIR_QUALITY_DATASET_URI)
+RAW_FORECAST_ASSET = Asset(RAW_FORECAST_DATASET_URI)
 
 DEFAULT_ARGS = {
     "owner": "data-engineering",
@@ -39,7 +38,7 @@ DEFAULT_ARGS = {
     dag_id="weather_daily_ingestion",
     description=(
         "Daily Open-Meteo ingestion (weather, forecast, air quality) across 25 VN & ASEAN "
-        "locations using Dynamic Task Mapping and Airflow Datasets."
+        "locations using Dynamic Task Mapping and Airflow 3 Assets."
     ),
     schedule="0 2 * * *",
     start_date=datetime(2026, 1, 1, tzinfo=UTC),
@@ -84,9 +83,9 @@ def weather_daily_ingestion() -> None:
 
     @task(
         outlets=[
-            RAW_WEATHER_DATASET,
-            RAW_AIR_QUALITY_DATASET,
-            RAW_FORECAST_DATASET,
+            RAW_WEATHER_ASSET,
+            RAW_AIR_QUALITY_ASSET,
+            RAW_FORECAST_ASSET,
         ]
     )
     def publish_raw_datasets(batch_summaries: list[dict[str, Any]]) -> dict[str, Any]:

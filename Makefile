@@ -3,7 +3,7 @@
 COMPOSE := docker compose
 UV ?= uv
 
-.PHONY: help init-env sync up up-all down down-v ps logs lint format test validate-compose
+.PHONY: help init-env sync up up-all down down-v ps logs lint format test test-unit test-integration validate-compose
 
 help: ## Show available make targets
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\nTargets:\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -46,6 +46,12 @@ format: ## Auto-fix lint issues and format Python files via uv
 
 test: ## Run unit test suite via uv
 	$(UV) run pytest -v
+
+test-unit: ## Run offline unit tests via uv
+	$(UV) run pytest tests/unit -v
+
+test-integration: ## Run live integration tests (requires Docker Postgres/MinIO) via uv
+	$(UV) run pytest tests/integration -v -m integration
 
 validate-compose: ## Validate Docker Compose YAML and env interpolation
 	$(COMPOSE) --env-file .env.example config --quiet

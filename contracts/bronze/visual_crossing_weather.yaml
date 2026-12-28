@@ -1,0 +1,135 @@
+contract:
+  id: weather-platform.bronze.visual_crossing_weather
+  version: "1.0.0"
+  layer: bronze
+  dataset: visual_crossing_weather
+  owner: data-engineering
+  status: active
+  description: >
+    Raw daily and nested hourly weather JSON payload ingested from Visual Crossing
+    Timeline API in metric units (optional secondary weather source).
+
+storage:
+  bucket: bronze
+  format: json
+  compression: gzip
+  path_template: "source=visual_crossing_weather/location={location_slug}/dt={YYYY-MM-DD}/{filename}"
+  warehouse_target: null
+
+primary_key:
+  - latitude
+  - longitude
+  - timezone
+
+schema:
+  - name: latitude
+    type: float64
+    nullable: false
+    unit: degrees
+    bounds: { min: -90.0, max: 90.0 }
+    description: "Resolved location latitude returned by Visual Crossing."
+
+  - name: longitude
+    type: float64
+    nullable: false
+    unit: degrees
+    bounds: { min: -180.0, max: 180.0 }
+    description: "Resolved location longitude returned by Visual Crossing."
+
+  - name: timezone
+    type: string
+    nullable: true
+    description: "IANA timezone returned by Visual Crossing."
+
+  - name: tzoffset
+    type: float64
+    nullable: true
+    unit: hours
+    description: "UTC timezone offset in hours."
+
+  - name: resolvedAddress
+    type: string
+    nullable: true
+    description: "Full resolved geographic address string."
+
+  - name: address
+    type: string
+    nullable: true
+    description: "Requested address or coordinate query."
+
+  - name: days
+    type: array
+    nullable: false
+    required_fields:
+      - datetime
+    expected_fields:
+      - datetime
+      - tempmax
+      - tempmin
+      - temp
+      - feelslikemax
+      - feelslikemin
+      - feelslike
+      - dew
+      - humidity
+      - precip
+      - precipprob
+      - precipcover
+      - snow
+      - snowdepth
+      - windgust
+      - windspeed
+      - winddir
+      - pressure
+      - cloudcover
+      - visibility
+      - solarradiation
+      - solarenergy
+      - uvindex
+      - severerisk
+      - sunrise
+      - sunset
+      - moonphase
+      - conditions
+      - icon
+      - description
+      - hours
+    description: "Array of daily weather objects with nested hourly observations."
+
+quality_rules:
+  - name: required_top_level_keys
+    expression: "latitude IS NOT NULL AND longitude IS NOT NULL AND days IS NOT NULL"
+    severity: fail_pipeline
+    description: "Stop ingestion batch if coordinates or days array are missing."
+
+  - name: day_datetime_required
+    expression: "all(day.datetime IS NOT NULL for day in days)"
+    severity: fail_pipeline
+    description: "Every daily entry must include an ISO calendar date string."
+
+  - name: schema_drift_detection
+    expression: "keys(days[]) == expected_fields(days)"
+    severity: warn
+    description: "Log schema drift warnings if Visual Crossing adds or omits expected day fields."
+
+sla:
+  freshness_hours: 26
+  min_completeness_ratio: 0.95
+  max_quarantine_ratio: 0.05
+
+quarantine:
+  bucket: quarantine
+  path_template: "source=visual_crossing_weather/location={location_slug}/dt={YYYY-MM-DD}/run_id={run_id}.json.gz"
+  include_violation_reason: true
+  audit_table: "meta.pipeline_runs"
+  action: fail_pipeline
+
+evolution_policy:
+  non_breaking:
+    - "Adding optional weather attributes to days or hours objects"
+  breaking:
+    - "Removing or renaming required top-level keys (latitude, longitude, days, days[].datetime)"
+    - "Switching unitGroup away from metric"
+  breaking_change_process: >
+    Bump MAJOR version, update parse_visual_crossing_payload and
+    transform_visual_crossing_weather in the same PR.

@@ -1,0 +1,107 @@
+contract:
+  id: weather-platform.bronze.open_meteo_forecast
+  version: "1.0.0"
+  layer: bronze
+  dataset: open_meteo_forecast
+  owner: data-engineering
+  status: active
+  description: >
+    Raw multi-day hourly weather forecast JSON payload ingested from Open-Meteo
+    Forecast API (/v1/forecast) for forecast accuracy benchmarking.
+
+storage:
+  bucket: bronze
+  format: json
+  compression: gzip
+  path_template: "source=open_meteo_forecast/location={location_slug}/dt={YYYY-MM-DD}/{filename}"
+  warehouse_target: null
+
+primary_key:
+  - latitude
+  - longitude
+  - timezone
+
+schema:
+  - name: latitude
+    type: float64
+    nullable: false
+    unit: degrees
+    bounds: { min: -90.0, max: 90.0 }
+    description: "Resolved model grid latitude returned by Open-Meteo."
+
+  - name: longitude
+    type: float64
+    nullable: false
+    unit: degrees
+    bounds: { min: -180.0, max: 180.0 }
+    description: "Resolved model grid longitude returned by Open-Meteo."
+
+  - name: timezone
+    type: string
+    nullable: false
+    description: "IANA timezone applied to forecast timestamps."
+
+  - name: utc_offset_seconds
+    type: int64
+    nullable: true
+    unit: seconds
+    description: "UTC offset in seconds corresponding to the requested timezone."
+
+  - name: hourly
+    type: object
+    nullable: false
+    required_fields:
+      - time
+    expected_fields:
+      - time
+      - temperature_2m
+      - relative_humidity_2m
+      - apparent_temperature
+      - precipitation_probability
+      - precipitation
+      - rain
+      - weather_code
+      - pressure_msl
+      - cloud_cover
+      - wind_speed_10m
+      - wind_direction_10m
+    description: "Parallel column arrays for hourly forecast snapshots."
+
+quality_rules:
+  - name: required_top_level_keys
+    expression: "latitude IS NOT NULL AND longitude IS NOT NULL AND hourly IS NOT NULL"
+    severity: fail_pipeline
+    description: "Stop batch if coordinate metadata or hourly forecast section is missing."
+
+  - name: aligned_array_lengths
+    expression: "len(hourly[field]) == len(hourly['time']) for all list fields in hourly"
+    severity: fail_pipeline
+    description: "Ensure all forecast variable arrays align with the hourly time array."
+
+  - name: schema_drift_detection
+    expression: "keys(hourly) == expected_fields(hourly)"
+    severity: warn
+    description: "Log schema drift warnings if upstream forecast variables change."
+
+sla:
+  freshness_hours: 24
+  min_completeness_ratio: 0.98
+  max_quarantine_ratio: 0.05
+
+quarantine:
+  bucket: quarantine
+  path_template: "source=open_meteo_forecast/location={location_slug}/dt={YYYY-MM-DD}/run_id={run_id}.json.gz"
+  include_violation_reason: true
+  audit_table: "meta.pipeline_runs"
+  action: fail_pipeline
+
+evolution_policy:
+  non_breaking:
+    - "Adding a new optional forecast variable to expected_fields"
+    - "Extending forecast horizon (forecast_days)"
+  breaking:
+    - "Removing or renaming required keys (latitude, longitude, hourly, hourly.time)"
+    - "Changing forecast units or timestamp semantics"
+  breaking_change_process: >
+    Bump MAJOR version, coordinate updates to transform_open_meteo_forecast and
+    Silver weather_forecast_hourly contract in the same PR.

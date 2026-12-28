@@ -1,0 +1,254 @@
+contract:
+  id: weather-platform.silver.weather_hourly
+  version: "1.0.0"
+  layer: silver
+  dataset: weather_hourly
+  owner: data-engineering
+  status: active
+  description: >
+    Cleaned and standardized hourly weather observations across 25 Vietnam
+    and ASEAN locations, stored as Hive-partitioned Snappy Parquet on MinIO/S3.
+
+storage:
+  bucket: silver
+  format: parquet
+  compression: snappy
+  path_template: "weather_hourly/year={YYYY}/month={MM}/location={location_slug}/data.parquet"
+  warehouse_target: "raw.weather_hourly"
+
+primary_key:
+  - source
+  - location_slug
+  - obs_timestamp_utc
+
+schema:
+  - name: source
+    type: string
+    nullable: false
+    allowed_values: ["open_meteo", "visual_crossing"]
+    description: "Upstream data provider identifier."
+
+  - name: location_slug
+    type: string
+    nullable: false
+    reference: "config/locations.yaml#locations[].slug"
+    description: "Canonical kebab-case location slug (25 Vietnam & ASEAN cities)."
+
+  - name: obs_timestamp_utc
+    type: timestamptz
+    nullable: false
+    timezone: UTC
+    description: "Observation timestamp normalized to UTC."
+
+  - name: obs_date
+    type: date
+    nullable: false
+    description: "Observation calendar date in the location's local timezone."
+
+  - name: obs_hour
+    type: int16
+    nullable: false
+    bounds: { min: 0, max: 23 }
+    description: "Local 24-hour clock hour (0-23)."
+
+  - name: conditions
+    type: string
+    nullable: true
+    description: "Human-readable primary weather condition."
+
+  - name: icon
+    type: string
+    nullable: true
+    description: "Standardized weather icon token."
+
+  - name: weather_code
+    type: int16
+    nullable: true
+    bounds: { min: 0, max: 99 }
+    description: "WMO weather interpretation code."
+
+  - name: temp
+    type: float64
+    nullable: false
+    unit: "celsius"
+    bounds: { min: -20.0, max: 55.0 }
+    description: "Air temperature at 2m height (physical bounds for VN/ASEAN)."
+
+  - name: feelslike
+    type: float64
+    nullable: true
+    unit: "celsius"
+    bounds: { min: -25.0, max: 65.0 }
+    description: "Apparent / feels-like temperature."
+
+  - name: humidity
+    type: float64
+    nullable: true
+    unit: "percent"
+    bounds: { min: 0.0, max: 100.0 }
+    description: "Relative humidity at 2m height."
+
+  - name: dew
+    type: float64
+    nullable: true
+    unit: "celsius"
+    bounds: { min: -30.0, max: 45.0 }
+    description: "Dew point temperature at 2m height."
+
+  - name: precip
+    type: float64
+    nullable: true
+    unit: "mm"
+    bounds: { min: 0.0, max: 500.0 }
+    description: "Total hourly precipitation (rain + showers + snowfall water equivalent)."
+
+  - name: precipprob
+    type: float64
+    nullable: true
+    unit: "percent"
+    bounds: { min: 0.0, max: 100.0 }
+    description: "Hourly precipitation probability percentage."
+
+  - name: rain
+    type: float64
+    nullable: true
+    unit: "mm"
+    bounds: { min: 0.0, max: 500.0 }
+    description: "Liquid rainfall component of hourly precipitation."
+
+  - name: snow
+    type: float64
+    nullable: true
+    unit: "cm"
+    bounds: { min: 0.0, max: 100.0 }
+    description: "Hourly snowfall depth."
+
+  - name: snowdepth
+    type: float64
+    nullable: true
+    unit: "m"
+    bounds: { min: 0.0, max: 10.0 }
+    description: "Snow depth on the ground."
+
+  - name: windgust
+    type: float64
+    nullable: true
+    unit: "km/h"
+    bounds: { min: 0.0, max: 400.0 }
+    description: "Wind gusts at 10m height."
+
+  - name: windspeed
+    type: float64
+    nullable: true
+    unit: "km/h"
+    bounds: { min: 0.0, max: 300.0 }
+    description: "Wind speed at 10m height."
+
+  - name: winddir
+    type: float64
+    nullable: true
+    unit: "degrees"
+    bounds: { min: 0.0, max: 360.0 }
+    description: "Wind direction in meteorological degrees."
+
+  - name: pressure
+    type: float64
+    nullable: true
+    unit: "hPa"
+    bounds: { min: 870.0, max: 1085.0 }
+    description: "Mean sea-level atmospheric pressure."
+
+  - name: surface_pressure
+    type: float64
+    nullable: true
+    unit: "hPa"
+    bounds: { min: 700.0, max: 1085.0 }
+    description: "Atmospheric pressure at surface elevation (accommodates highland cities)."
+
+  - name: visibility
+    type: float64
+    nullable: true
+    unit: "km"
+    bounds: { min: 0.0, max: 100.0 }
+    description: "Horizontal visibility distance."
+
+  - name: cloudcover
+    type: float64
+    nullable: true
+    unit: "percent"
+    bounds: { min: 0.0, max: 100.0 }
+    description: "Total cloud cover percentage."
+
+  - name: solarradiation
+    type: float64
+    nullable: true
+    unit: "W/m2"
+    bounds: { min: 0.0, max: 1500.0 }
+    description: "Shortwave solar radiation flux."
+
+  - name: solarenergy
+    type: float64
+    nullable: true
+    unit: "MJ/m2"
+    bounds: { min: 0.0, max: 10.0 }
+    description: "Hourly solar radiation energy."
+
+  - name: uvindex
+    type: float64
+    nullable: true
+    unit: "index"
+    bounds: { min: 0.0, max: 20.0 }
+    description: "UV radiation index."
+
+  - name: severerisk
+    type: float64
+    nullable: true
+    unit: "index"
+    bounds: { min: 0.0, max: 100.0 }
+    description: "Severe weather risk score."
+
+  - name: ingested_at
+    type: timestamptz
+    nullable: false
+    timezone: UTC
+    description: "Timestamp when the record passed the Silver contract gate."
+
+quality_rules:
+  - name: unique_primary_key
+    expression: "unique(source, location_slug, obs_timestamp_utc)"
+    severity: fail_pipeline
+    description: "Deduplicate records by primary key retaining the latest ingested_at."
+
+  - name: valid_catalog_location
+    expression: "location_slug IN config/locations.yaml"
+    severity: quarantine_row
+    description: "Ensure location_slug matches one of the 25 canonical VN/ASEAN cities."
+
+  - name: precip_non_negative_rain
+    expression: "rain IS NULL OR precip IS NULL OR rain <= precip + 0.01"
+    severity: quarantine_row
+    description: "Liquid rainfall cannot exceed total precipitation beyond rounding tolerance."
+
+sla:
+  freshness_hours: 26
+  min_completeness_ratio: 0.98
+  max_quarantine_ratio: 0.05
+
+quarantine:
+  bucket: quarantine
+  path_template: "source={source}/location={location_slug}/dt={YYYY-MM-DD}/run_id={run_id}.json.gz"
+  include_violation_reason: true
+  audit_table: "meta.pipeline_runs"
+  action: quarantine_row
+
+evolution_policy:
+  non_breaking:
+    - "Adding a new nullable column"
+    - "Relaxing physical bounds with documented justification"
+  breaking:
+    - "Removing or renaming an existing column"
+    - "Changing data type or tightening nullable=true to nullable=false"
+    - "Changing primary_key columns or measurement units"
+  breaking_change_process: >
+    Bump MAJOR version, notify downstream dbt/BI/API consumers via PR,
+    and keep backward compatibility for at least 1 release cycle.

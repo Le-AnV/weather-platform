@@ -34,6 +34,11 @@ x-airflow-common: &airflow-common
     OPEN_METEO_AIR_QUALITY_URL: ${OPEN_METEO_AIR_QUALITY_URL:-https://air-quality-api.open-meteo.com/v1/air-quality}
     VISUALCROSSING_API_KEY: ${VISUALCROSSING_API_KEY:-}
     VISUALCROSSING_BASE_URL: ${VISUALCROSSING_BASE_URL:-https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline}
+    # dbt & Cosmos execution contract
+    DBT_EXECUTABLE_PATH: ${DBT_EXECUTABLE_PATH:-/opt/airflow/dbt_venv/bin/dbt}
+    DBT_PROJECT_DIR: /opt/airflow/dbt
+    DBT_PROFILES_DIR: /opt/airflow/dbt
+    ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
     PYTHONPATH: /opt/airflow/src
   volumes:

@@ -280,7 +280,7 @@ def _make_forecast_row(**overrides: Any) -> dict[str, Any]:
 
 
 class TestContractLoader:
-    def test_load_all_eight_contracts(self) -> None:
+    def test_load_all_twelve_contracts(self) -> None:
         contracts = load_all_contracts()
         expected_keys = {
             "bronze/open_meteo_weather",
@@ -291,6 +291,10 @@ class TestContractLoader:
             "silver/weather_hourly",
             "silver/air_quality_hourly",
             "silver/weather_forecast_hourly",
+            "gold/fact_weather_daily",
+            "gold/fact_weather_hourly",
+            "gold/mart_city_weather_aqi_daily",
+            "gold/mart_forecast_accuracy",
         }
         assert set(contracts.keys()) == expected_keys
 
@@ -298,7 +302,10 @@ class TestContractLoader:
             assert isinstance(contract, DataContract), key
             assert contract.contract.version == "1.0.0"
             assert contract.contract.status == "active"
-            assert contract.contract.owner == "data-engineering"
+            expected_owner = (
+                "analytics-engineering" if contract.contract.layer == "gold" else "data-engineering"
+            )
+            assert contract.contract.owner == expected_owner
             assert isinstance(contract.sla, SlaSpec)
             assert contract.columns
             assert contract.quality_rules
@@ -308,10 +315,31 @@ class TestContractLoader:
     def test_load_all_contracts_filtered_by_layer(self) -> None:
         bronze = load_all_contracts(layer="bronze")
         silver = load_all_contracts(layer="silver")
+        gold = load_all_contracts(layer="gold")
         assert len(bronze) == 4
         assert len(silver) == 4
+        assert len(gold) == 4
         assert all(c.contract.layer == "bronze" for c in bronze.values())
         assert all(c.contract.layer == "silver" for c in silver.values())
+        assert all(c.contract.layer == "gold" for c in gold.values())
+
+    def test_gold_contracts_match_dbt_marts_models_yaml(self) -> None:
+        import yaml
+
+        marts_yml = REPO_ROOT / "warehouse" / "dbt" / "models" / "marts" / "_marts_models.yml"
+        parsed = yaml.safe_load(marts_yml.read_text(encoding="utf-8"))
+        dbt_models = {m["name"]: m for m in parsed["models"]}
+
+        gold = load_all_contracts(layer="gold")
+        assert len(gold) == 4
+        for contract in gold.values():
+            dataset = contract.contract.dataset
+            assert dataset in dbt_models, f"Missing dbt model definition for {dataset}"
+            dbt_model = dbt_models[dataset]
+            assert dbt_model["config"]["contract"]["enforced"] is True
+            gold_cols = [c.name for c in contract.columns]
+            dbt_cols = [c["name"] for c in dbt_model["columns"]]
+            assert gold_cols == dbt_cols, f"Column mismatch for gold contract '{dataset}'"
 
     @pytest.mark.parametrize(
         ("dataset", "expected_pk"),

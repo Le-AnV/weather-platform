@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Idempotent raw landing zone populated from MinIO/S3 Silver Parquet datasets."
+    schema: raw
+    config:
+      loaded_at_field: ingested_at
+      freshness:
+        warn_after: { count: 26, period: hour }
+        error_after: { count: 48, period: hour }
+    tables:
+      - name: locations
+        description: "Canonical 25 Vietnam and ASEAN locations catalog."
+        config:
+          freshness: null
+      - name: weather_daily
+        description: "Daily weather observations from Open-Meteo and Visual Crossing."
+      - name: weather_hourly
+        description: "Hourly weather observations normalized to UTC with local date/hour."
+      - name: air_quality_hourly
+        description: "Hourly air quality pollutants, AQI indices, and UV index."
+      - name: weather_forecast_hourly
+        description: "Daily snapshots of 7-day hourly weather forecasts."

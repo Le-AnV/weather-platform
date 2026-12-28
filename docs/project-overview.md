@@ -328,7 +328,7 @@ flowchart TD
   - `feat/airflow-minio-postgres-foundation` *(đã merge qua PR #1)*
   - `docs/architecture-and-git-conventions`
 
-### Giai đoạn 2 — Data Contracts, Multi-Source Ingestion, Medallion Lakehouse & Backfill 2 năm *(Đã triển khai — nhánh `feat/medallion-ingestion-lakehouse-backfill`)*
+### Giai đoạn 2 — Data Contracts, Multi-Source Ingestion, Medallion Lakehouse & Backfill 2 năm *(Đã hoàn thành — PR #4)*
 
 > Tài liệu chi tiết (tiếng Anh): **[docs/milestones/02-ingestion-lakehouse-backfill.md](./milestones/02-ingestion-lakehouse-backfill.md)**
 
@@ -346,7 +346,9 @@ flowchart TD
   - `feat/raw-postgres-idempotent-loader`
   - `feat/two-year-historical-backfill`
 
-### Giai đoạn 3 — Điều phối Airflow & Analytics Engineering (`dbt-core` + `astronomer-cosmos`)
+### Giai đoạn 3 — Điều phối Airflow & Analytics Engineering (`dbt-core` + `astronomer-cosmos`) *(Đã triển khai — nhánh `feat/dbt-star-schema-airflow-cosmos`)*
+
+> Tài liệu chi tiết (tiếng Anh): **[docs/milestones/03-orchestration-and-dbt-marts.md](./milestones/03-orchestration-and-dbt-marts.md)**
 
 - **Mục tiêu**: Tự động hóa hoàn toàn chuỗi pipeline hằng ngày bằng các tính năng hiện đại của Airflow và chuyển toàn bộ logic mô hình hóa phân tích sang `dbt-core`.
 - **Hạng mục công việc cụ thể**:

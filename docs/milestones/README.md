@@ -24,8 +24,8 @@ docs/milestones/<NN>-<capability-slug>.md
 | # | Milestone Document | Capability Focus | Status | Key PRs |
 |---|---|---|---|---|
 | 01 | [01-platform-foundation.md](./01-platform-foundation.md) | Enterprise repo layout, `uv` tooling, core Python package, Docker Compose stack (PostgreSQL 16, MinIO, Airflow 2.10.5), database DDL, healthcheck DAG, and governance docs | **Completed** | [#1](https://github.com/Le-AnV/weather-platform/pull/1), [#2](https://github.com/Le-AnV/weather-platform/pull/2) |
-| 02 | [02-ingestion-lakehouse-backfill.md](./02-ingestion-lakehouse-backfill.md) | Multi-source Open-Meteo & Visual Crossing ingestion, YAML Data Contracts, Pandera/Polars Silver Parquet gate, Quarantine routing, idempotent `raw.*` loader, DuckDB analytics, and resumable 2-year backfill CLI | **Implemented (Pending PR)** | — |
-| 03 | `03-orchestration-and-dbt-marts.md` | Airflow Dynamic Task Mapping & Datasets, `dbt-core` (`staging` → `intermediate` → `marts`), SCD Type 2 snapshots, analytical marts, and `astronomer-cosmos` | Planned | — |
+| 02 | [02-ingestion-lakehouse-backfill.md](./02-ingestion-lakehouse-backfill.md) | Multi-source Open-Meteo & Visual Crossing ingestion, YAML Data Contracts, Pandera/Polars Silver Parquet gate, Quarantine routing, idempotent `raw.*` loader, DuckDB analytics, and resumable 2-year backfill CLI | **Completed** | [#4](https://github.com/Le-AnV/weather-platform/pull/4) |
+| 03 | [03-orchestration-and-dbt-marts.md](./03-orchestration-and-dbt-marts.md) | Airflow Dynamic Task Mapping & Datasets, `dbt-core` (`staging` → `intermediate` → `marts`), SCD Type 2 snapshots, analytical marts, Gold contracts, and `astronomer-cosmos` | **Implemented (Pending PR)** | — |
 | 04 | `04-serving-bi-and-api.md` | BI analytics dashboards (Metabase / Superset) connected to `marts.*` and modernized REST API serving layer | Planned | — |
 | 05 | `05-observability-ci-and-packaging.md` | GitHub Actions CI (`ruff`, `pytest`, `sqlfluff`, `dbt`), Elementary Data observability, alerting, benchmarks, and portfolio packaging | Planned | — |
 
